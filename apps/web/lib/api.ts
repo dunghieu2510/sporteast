@@ -22,7 +22,7 @@ async function request<T>(path: string, fallback: () => T | null): Promise<{ dat
   try {
     const res = await fetch(`${API_URL}/api${path}`, {
       next: { revalidate: 15 },
-      signal: AbortSignal.timeout(2500),
+      signal: AbortSignal.timeout(8000), // the shared API also serves cron jobs (ESPN/Discord/trend48) — give it room before falling back to demo data
     });
     if (res.status === 404) return { data: null, source: "api" };
     if (!res.ok) throw new Error(`API ${res.status}`);
