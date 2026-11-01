@@ -73,7 +73,7 @@ export default async function MatchPage({ params }: Props) {
   const categorySlug = match.league.sport.slug === "soccer" ? "soccer" : match.league.slug;
 
   // Sibling games in the same category, for internal linking / discovery.
-  const { data: allMatches } = await getMatches();
+  const { data: allMatches } = await getMatches({ status: ["SCHEDULED", "LIVE"] });
   const related = (allMatches ?? [])
     .filter((m) => m.slug !== match.slug && (m.league.sport.slug === "soccer" ? "soccer" : m.league.slug) === categorySlug)
     .slice(0, 8);

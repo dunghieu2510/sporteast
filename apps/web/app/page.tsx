@@ -32,7 +32,7 @@ export default async function HomePage({ searchParams }: Props) {
   const { league: leagueParam, date: dateParam } = await searchParams;
   const league = leagueParam || DEFAULT_LEAGUE;
   const date = dateParam && DATE_RE.test(dateParam) ? dateParam : etDate(0);
-  const [leagues, matches] = await Promise.all([getLeagues(), getMatches()]);
+  const [leagues, matches] = await Promise.all([getLeagues(), getMatches({ status: ["SCHEDULED", "LIVE"] })]);
   const isMock = leagues.source === "mock" || matches.source === "mock";
 
   return (

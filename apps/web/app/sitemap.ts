@@ -6,7 +6,9 @@ import { SITE_URL } from "@/lib/seo";
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [cats, pages, matches] = await Promise.all([getCategories(), getPages(), getMatches()]);
+  // limit: 200 (the API max) — without it, old finished matches (ordered by startTime asc) can
+  // crowd the default 50 out of today's/upcoming matches entirely.
+  const [cats, pages, matches] = await Promise.all([getCategories(), getPages(), getMatches({ limit: 200 })]);
   const now = new Date();
 
   const entries: MetadataRoute.Sitemap = [

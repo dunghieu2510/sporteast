@@ -13,13 +13,21 @@ export class MatchesController {
     @Query("limit") limit?: string,
     @Query("date") date?: string,
   ) {
-    const normalized = status?.toUpperCase();
-    if (normalized && !(normalized in MatchStatus)) {
+    const statuses = status
+      ?.split(",")
+      .map((s) => s.trim().toUpperCase())
+      .filter(Boolean);
+    if (statuses?.some((s) => !(s in MatchStatus))) {
       throw new BadRequestException(`status must be one of: ${Object.keys(MatchStatus).join(", ")}`);
     }
     if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new BadRequestException(`"date" must be YYYY-MM-DD`);
     const take = Math.min(Math.max(Number(limit) || 50, 1), 200);
-    return this.matches.list({ status: normalized as MatchStatus | undefined, league: league?.toLowerCase(), limit: take, date });
+    return this.matches.list({
+      status: statuses as MatchStatus[] | undefined,
+      league: league?.toLowerCase(),
+      limit: take,
+      date,
+    });
   }
 
   @Get(":slug")

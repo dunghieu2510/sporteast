@@ -39,14 +39,14 @@ export class MatchesService {
     private readonly redis: RedisService,
   ) {}
 
-  list(params: { status?: MatchStatus; league?: string; limit: number; date?: string }) {
+  list(params: { status?: MatchStatus[]; league?: string; limit: number; date?: string }) {
     const { status, league, limit, date } = params;
     // Live lists change constantly → short cache; everything else can live longer.
-    const ttl = status === "LIVE" ? 10 : 60;
-    return this.redis.remember(`matches:${status ?? "all"}:${league ?? "all"}:${limit}:${date ?? "all"}`, ttl, async () => {
+    const ttl = status?.includes("LIVE" as MatchStatus) ? 10 : 60;
+    return this.redis.remember(`matches:${status?.join("+") ?? "all"}:${league ?? "all"}:${limit}:${date ?? "all"}`, ttl, async () => {
       const rows = await this.prisma.match.findMany({
         where: {
-          ...(status && { status }),
+          ...(status && { status: { in: status } }),
           ...(league && { league: { slug: league } }),
         },
         include: summaryInclude,

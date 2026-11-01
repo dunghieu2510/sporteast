@@ -46,7 +46,7 @@ export class DiscordService {
   }
 
   private async upcomingMatches(): Promise<MatchSummary[]> {
-    const all = (await this.matches.list({ status: MatchStatus.SCHEDULED, limit: 200 })) as unknown as MatchSummary[];
+    const all = (await this.matches.list({ status: [MatchStatus.SCHEDULED], limit: 200 })) as unknown as MatchSummary[];
     const now = Date.now();
     return all.filter((m) => LEAGUES.includes(m.league.slug) && new Date(m.startTime).getTime() <= now + WINDOW_MS);
   }

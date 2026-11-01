@@ -36,14 +36,16 @@ export function getLeagues() {
   return request<LeagueSummary[]>("/leagues", mockLeagues);
 }
 
-export function getMatches(opts: { status?: MatchStatus; date?: string } = {}) {
-  const { status, date } = opts;
+export function getMatches(opts: { status?: MatchStatus | MatchStatus[]; date?: string; limit?: number } = {}) {
+  const { status, date, limit } = opts;
+  const statuses = status ? (Array.isArray(status) ? status : [status]) : undefined;
   const qs = new URLSearchParams();
-  if (status) qs.set("status", status);
+  if (statuses) qs.set("status", statuses.join(","));
   if (date) qs.set("date", date);
+  if (limit) qs.set("limit", String(limit));
   const q = qs.toString();
   return request<MatchSummary[]>(`/matches${q ? `?${q}` : ""}`, () =>
-    status ? mockMatches().filter((m) => m.status === status) : mockMatches(),
+    statuses ? mockMatches().filter((m) => statuses.includes(m.status)) : mockMatches(),
   );
 }
 

@@ -40,7 +40,7 @@ export default async function SportPage({ params, searchParams }: Props) {
     notFound();
   }
 
-  const [leagues, matches] = await Promise.all([getLeagues(), getMatches()]);
+  const [leagues, matches] = await Promise.all([getLeagues(), getMatches({ status: ["SCHEDULED", "LIVE"] })]);
   const isMock = leagues.source === "mock" || matches.source === "mock";
 
   // A category matches a league by league slug prefix or by sport slug.
