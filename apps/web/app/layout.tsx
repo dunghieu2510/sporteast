@@ -4,6 +4,7 @@ import { Footer } from "@/components/footer";
 import { Navbar } from "@/components/navbar";
 import { SITE_KEY } from "@/lib/api";
 import { SITE_NAME, jsonLdString, siteJsonLd } from "@/lib/seo";
+import { getLocale } from "@/lib/i18n-server";
 import "./globals.css";
 
 const pixelify = Pixelify_Sans({ subsets: ["latin"], variable: "--font-pixelify" });
@@ -15,9 +16,10 @@ export const metadata: Metadata = {
   description: "NBA, NFL, NHL and MMA schedules, live scores and community livestreams.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale();
   return (
-    <html lang="en" data-site={SITE_KEY} className={`${pixelify.variable} ${silkscreen.variable}`}>
+    <html lang={locale} data-site={SITE_KEY} className={`${pixelify.variable} ${silkscreen.variable}`}>
       <body className="flex min-h-dvh flex-col antialiased">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(siteJsonLd()) }} />
         <Navbar />

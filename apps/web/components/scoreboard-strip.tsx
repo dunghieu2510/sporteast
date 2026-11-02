@@ -4,6 +4,8 @@ import { getMatches } from "@/lib/api";
 import { etDate, formatEtDate, formatKickoffTime, shiftEtDate } from "@/lib/format";
 import { TeamCrest } from "@/components/team-crest";
 import { LeagueSelect } from "@/components/league-select";
+import { localizedHref, type Dictionary, type Locale } from "@/lib/i18n";
+import { getDictionary } from "@/lib/i18n-server";
 
 /**
  * ESPN-style horizontal score ticker for one day. On category pages, `categorySlug` is fixed and
@@ -19,7 +21,7 @@ export async function ScoreboardStrip({
   date: string;
   leagues?: LeagueSummary[];
 }) {
-  const { data } = await getMatches({ date });
+  const [{ data }, { locale, t }] = await Promise.all([getMatches({ date }), getDictionary()]);
   const matches = (data ?? [])
     .filter((m) => m.league.slug.startsWith(categorySlug) || m.league.sport.slug === categorySlug)
     .map((m) => ({ ...m, status: effectiveStatus(m) }));
@@ -39,7 +41,7 @@ export async function ScoreboardStrip({
           </Link>
         )}
         <span className="w-14 shrink-0 text-center text-xs font-semibold text-white">
-          {isToday ? "Today" : formatEtDate(date)}
+          {isToday ? t.today : formatEtDate(date)}
         </span>
         <Link href={`?date=${shiftEtDate(date, 1)}`} className="pixel-tag px-2 py-0.5 text-xs text-white">
           ›
@@ -48,25 +50,25 @@ export async function ScoreboardStrip({
 
       <div className="flex flex-1 gap-3 overflow-x-auto pb-1">
         {matches.length ? (
-          matches.map((m) => <ScoreCard key={m.id} match={m} />)
+          matches.map((m) => <ScoreCard key={m.id} match={m} locale={locale} t={t} />)
         ) : (
-          <p className="flex items-center px-2 text-sm whitespace-nowrap text-muted">No games this day.</p>
+          <p className="flex items-center px-2 text-sm whitespace-nowrap text-muted">{t.noGamesThisDay}</p>
         )}
       </div>
     </div>
   );
 }
 
-function ScoreCard({ match: m }: { match: MatchSummary }) {
+function ScoreCard({ match: m, locale, t }: { match: MatchSummary; locale: Locale; t: Dictionary }) {
   if (!m.homeTeam || !m.awayTeam) return null;
   const live = m.status === "LIVE";
   const final = m.status === "FINISHED";
   const showScore = live || final;
 
   return (
-    <Link href={`/match/${m.slug}`} className="pixel-row flex w-32 shrink-0 flex-col gap-1 px-2.5 py-2">
+    <Link href={localizedHref(locale, `/match/${m.slug}`)} className="pixel-row flex w-32 shrink-0 flex-col gap-1 px-2.5 py-2">
       <span className={`text-center text-[10px] font-bold uppercase ${live ? "text-live" : "text-muted"}`}>
-        {live ? "Live" : final ? "Final" : formatKickoffTime(m.startTime)}
+        {live ? t.live : final ? t.final : formatKickoffTime(m.startTime)}
       </span>
       <TeamRow team={m.awayTeam} score={m.awayScore} show={showScore} won={final && m.awayScore > m.homeScore} />
       <TeamRow team={m.homeTeam} score={m.homeScore} show={showScore} won={final && m.homeScore > m.awayScore} />

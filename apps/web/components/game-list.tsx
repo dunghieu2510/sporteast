@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { effectiveStatus, formatGameClock, type LeagueSummary, type MatchSummary } from "@arena/types";
 import { formatStartsIn, formatStartsInShort } from "@/lib/format";
 import { TeamCrest } from "@/components/team-crest";
+import { localizedHref, type Dictionary, type Locale } from "@/lib/i18n";
 
 /** Re-render every 30s so "x hours from now" stays fresh. */
 function useNow(intervalMs = 30_000) {
@@ -18,7 +19,19 @@ function useNow(intervalMs = 30_000) {
 
 const normalize = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
-export function GameList({ leagues, matches }: { leagues: LeagueSummary[]; matches: MatchSummary[] }) {
+type Strings = Pick<Dictionary, "all" | "searchPlaceholder" | "noGamesMatchSearch">;
+
+export function GameList({
+  leagues,
+  matches,
+  locale = "en",
+  t,
+}: {
+  leagues: LeagueSummary[];
+  matches: MatchSummary[];
+  locale?: Locale;
+  t: Strings;
+}) {
   const [league, setLeague] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -72,7 +85,7 @@ export function GameList({ leagues, matches }: { leagues: LeagueSummary[]; match
     <div className="flex flex-col gap-5">
       {/* League filter */}
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-        <Pill active={league === null} onClick={() => setLeague(null)} icon="⚡" label="All" count={upcoming.length} />
+        <Pill active={league === null} onClick={() => setLeague(null)} icon="⚡" label={t.all} count={upcoming.length} />
         {leagues.map((l) => (
           <Pill
             key={l.slug}
@@ -93,7 +106,7 @@ export function GameList({ leagues, matches }: { leagues: LeagueSummary[]; match
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search games, teams or leagues…"
+            placeholder={t.searchPlaceholder}
             aria-label="Search games"
             className="w-full bg-night-950 px-4 py-3.5 pr-12 text-[15px] placeholder:text-muted"
           />
@@ -106,12 +119,12 @@ export function GameList({ leagues, matches }: { leagues: LeagueSummary[]; match
           <ul className="flex flex-col gap-1.5">
             {visible.map((m) => (
               <li key={m.id}>
-                <GameRow match={m} now={now} />
+                <GameRow match={m} now={now} locale={locale} />
               </li>
             ))}
           </ul>
         ) : (
-          <p className="px-4 py-12 text-center text-sm text-muted">No games match your search.</p>
+          <p className="px-4 py-12 text-center text-sm text-muted">{t.noGamesMatchSearch}</p>
         )}
       </div>
     </div>
@@ -154,11 +167,11 @@ function Pill({
   );
 }
 
-function GameRow({ match, now }: { match: MatchSummary; now: number }) {
+function GameRow({ match, now, locale }: { match: MatchSummary; now: number; locale: Locale }) {
   const live = match.status === "LIVE";
   return (
     <Link
-      href={`/match/${match.slug}`}
+      href={localizedHref(locale, `/match/${match.slug}`)}
       className="pixel-row group flex items-center gap-3 px-3 py-3.5 sm:px-4"
     >
       <span className="w-10 shrink-0 font-display text-sm font-bold sm:w-14">{match.league.shortName}</span>

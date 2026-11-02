@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getCategories, getMatches, getPages } from "@/lib/api";
 import { SITE_URL } from "@/lib/seo";
+import { languageAlternates } from "@/lib/i18n";
 
 // Regenerate hourly so today's matches appear and stale ones drop off.
 export const revalidate = 3600;
@@ -12,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
 
   const entries: MetadataRoute.Sitemap = [
-    { url: `${SITE_URL}/`, lastModified: now, changeFrequency: "hourly", priority: 1 },
+    { url: `${SITE_URL}/`, lastModified: now, changeFrequency: "hourly", priority: 1, alternates: { languages: languageAlternates(SITE_URL, "/") } },
   ];
 
   for (const c of cats.data ?? []) {
@@ -21,6 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: c.updatedAt ? new Date(c.updatedAt) : now,
       changeFrequency: "daily",
       priority: 0.9,
+      alternates: { languages: languageAlternates(SITE_URL, `/sport/${c.slug}`) },
     });
   }
   for (const p of pages.data ?? []) {
@@ -30,6 +32,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: p.updatedAt ? new Date(p.updatedAt) : now,
       changeFrequency: "monthly",
       priority: 0.3,
+      alternates: { languages: languageAlternates(SITE_URL, `/${p.slug}`) },
     });
   }
   for (const m of matches.data ?? []) {
@@ -38,6 +41,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now, // startTime is often in the future — not a meaningful "last modified"
       changeFrequency: "hourly",
       priority: 0.7,
+      alternates: { languages: languageAlternates(SITE_URL, `/match/${m.slug}`) },
     });
   }
 

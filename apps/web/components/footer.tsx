@@ -3,14 +3,21 @@ import Link from "next/link";
 import { getCategories, getPages, getSettings } from "@/lib/api";
 import { Logo } from "@/components/logo";
 import { SITE_NAME } from "@/lib/seo";
+import { localizedHref } from "@/lib/i18n";
+import { getDictionary } from "@/lib/i18n-server";
 
 export async function Footer() {
   const currentYear = new Date().getFullYear();
-  const [pages, categories, { data: settings }] = await Promise.all([getPages(), getCategories(), getSettings()]);
+  const [pages, categories, { data: settings }, { locale, t }] = await Promise.all([
+    getPages(),
+    getCategories(),
+    getSettings(),
+    getDictionary(),
+  ]);
   const links = (pages.data ?? [])
     .filter((p) => p.showInFooter && p.slug !== "home") // "home" is the homepage article, not a footer link
-    .map((p) => ({ label: p.title, href: `/${p.slug}` }));
-  const sportLinks = (categories.data ?? []).map((c) => ({ label: c.name, href: `/sport/${c.slug}` }));
+    .map((p) => ({ label: p.title, href: localizedHref(locale, `/${p.slug}`) }));
+  const sportLinks = (categories.data ?? []).map((c) => ({ label: c.name, href: localizedHref(locale, `/sport/${c.slug}`) }));
 
   return (
     <footer className="border-t-4 border-pixel-ink bg-night-950">
@@ -21,14 +28,12 @@ export async function Footer() {
             <div className="mb-4">
               <Logo size={36} main={settings?.logoTextMain} accent={settings?.logoTextAccent} />
             </div>
-            <p className="text-sm text-muted">
-              Live sports schedules, scores and community livestreams for NFL, NBA, NHL, MLB and more.
-            </p>
+            <p className="text-sm text-muted">{t.footerTagline}</p>
           </div>
 
           {/* Sports */}
           <div>
-            <h3 className="mb-4 font-display font-bold text-white">Sports</h3>
+            <h3 className="mb-4 font-display font-bold text-white">{t.footerSports}</h3>
             <ul className="space-y-2">
               {sportLinks.map((sport) => (
                 <li key={sport.href}>
@@ -42,26 +47,26 @@ export async function Footer() {
 
           {/* Product */}
           <div>
-            <h3 className="mb-4 font-display font-bold text-white">Product</h3>
+            <h3 className="mb-4 font-display font-bold text-white">{t.footerProduct}</h3>
             <ul className="space-y-2">
               <li>
-                <a href="/" className="text-sm text-muted transition hover:text-white">
-                  Schedule
+                <a href={localizedHref(locale, "/")} className="text-sm text-muted transition hover:text-white">
+                  {t.footerSchedule}
                 </a>
               </li>
               <li>
-                <a href="/" className="text-sm text-muted transition hover:text-white">
-                  Live Scores
+                <a href={localizedHref(locale, "/")} className="text-sm text-muted transition hover:text-white">
+                  {t.footerLiveScores}
                 </a>
               </li>
               <li>
-                <a href="/" className="text-sm text-muted transition hover:text-white">
-                  Highlights
+                <a href={localizedHref(locale, "/")} className="text-sm text-muted transition hover:text-white">
+                  {t.footerHighlights}
                 </a>
               </li>
               <li>
-                <a href="/" className="text-sm text-muted transition hover:text-white">
-                  Livestreams
+                <a href={localizedHref(locale, "/")} className="text-sm text-muted transition hover:text-white">
+                  {t.footerLivestreams}
                 </a>
               </li>
             </ul>
@@ -69,7 +74,7 @@ export async function Footer() {
 
           {/* Company */}
           <div>
-            <h3 className="mb-4 font-display font-bold text-white">Company</h3>
+            <h3 className="mb-4 font-display font-bold text-white">{t.footerCompany}</h3>
             <ul className="space-y-2">
               {links.map((link) => (
                 <li key={link.label}>
@@ -88,7 +93,7 @@ export async function Footer() {
         {/* Bottom */}
         <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
           <p className="text-xs text-muted">
-            &copy; {currentYear} {SITE_NAME}. All rights reserved. Sports content for educational and informational purposes.
+            &copy; {currentYear} {SITE_NAME}. {t.footerRights}
           </p>
           <div className="flex gap-4">
             <a href="#" aria-label="Twitter" className="text-muted transition hover:text-neon">

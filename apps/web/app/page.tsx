@@ -6,6 +6,8 @@ import { MockNotice } from "@/components/mock-notice";
 import { ScoreboardStrip } from "@/components/scoreboard-strip";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import { etDate } from "@/lib/format";
+import { languageAlternates } from "@/lib/i18n";
+import { getDictionary } from "@/lib/i18n-server";
 
 const DEFAULT_TITLE = "Live Sports Schedules, Scores & Streams";
 const DEFAULT_HOME_DESC = `Today's NFL, NBA, NHL, MLB, MLS, WNBA and college football schedules with start times in US Eastern and live scores on ${SITE_NAME} — a free streameast alternative.`;
@@ -20,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: { canonical: `${SITE_URL}/` },
+    alternates: { canonical: `${SITE_URL}/`, languages: languageAlternates(SITE_URL, "/") },
     openGraph: { type: "website", siteName: SITE_NAME, url: `${SITE_URL}/`, title: ogTitle, description },
     twitter: { card: "summary_large_image", title: ogTitle, description },
   };
@@ -32,7 +34,11 @@ export default async function HomePage({ searchParams }: Props) {
   const { league: leagueParam, date: dateParam } = await searchParams;
   const league = leagueParam || DEFAULT_LEAGUE;
   const date = dateParam && DATE_RE.test(dateParam) ? dateParam : etDate(0);
-  const [leagues, matches] = await Promise.all([getLeagues(), getMatches({ status: ["SCHEDULED", "LIVE"] })]);
+  const [leagues, matches, { locale, t }] = await Promise.all([
+    getLeagues(),
+    getMatches({ status: ["SCHEDULED", "LIVE"] }),
+    getDictionary(),
+  ]);
   const isMock = leagues.source === "mock" || matches.source === "mock";
 
   return (
@@ -45,10 +51,10 @@ export default async function HomePage({ searchParams }: Props) {
       <div className="flex flex-col gap-6">
         {isMock && <MockNotice />}
         <header>
-          <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Live & Upcoming</h1>
-          <p className="mt-1 text-sm text-muted">NBA, NFL, NHL and MMA, all in one place.</p>
+          <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{t.liveAndUpcoming}</h1>
+          <p className="mt-1 text-sm text-muted">{t.liveAndUpcomingSub}</p>
         </header>
-        <GameList leagues={leagues.data ?? []} matches={matches.data ?? []} />
+        <GameList leagues={leagues.data ?? []} matches={matches.data ?? []} locale={locale} t={t} />
         <HomeContent />
       </div>
     </>

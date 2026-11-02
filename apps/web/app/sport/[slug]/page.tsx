@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getCategory, getCategoryRedirect, getLeagues, getMatches } from "@/lib/api";
-import { SITE_NAME } from "@/lib/seo";
+import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import { GameList } from "@/components/game-list";
 import { MockNotice } from "@/components/mock-notice";
 import { RichText } from "@/components/rich-text";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ScoreboardStrip } from "@/components/scoreboard-strip";
 import { etDate } from "@/lib/format";
+import { languageAlternates, localizedHref } from "@/lib/i18n";
+import { getDictionary } from "@/lib/i18n-server";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ date?: string }> };
 
@@ -21,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: { canonical: url },
+    alternates: { canonical: url, languages: languageAlternates(SITE_URL, `/sport/${slug}`) },
     openGraph: { type: "website", siteName: SITE_NAME, url, title: `${title} · ${SITE_NAME}`, description },
     twitter: { card: "summary_large_image", title: `${title} · ${SITE_NAME}`, description },
   };
@@ -40,7 +42,11 @@ export default async function SportPage({ params, searchParams }: Props) {
     notFound();
   }
 
-  const [leagues, matches] = await Promise.all([getLeagues(), getMatches({ status: ["SCHEDULED", "LIVE"] })]);
+  const [leagues, matches, { locale, t }] = await Promise.all([
+    getLeagues(),
+    getMatches({ status: ["SCHEDULED", "LIVE"] }),
+    getDictionary(),
+  ]);
   const isMock = leagues.source === "mock" || matches.source === "mock";
 
   // A category matches a league by league slug prefix or by sport slug.
@@ -61,8 +67,8 @@ export default async function SportPage({ params, searchParams }: Props) {
 
         <Breadcrumbs
           items={[
-            { name: "Home", href: "/" },
-            { name: category.name, href: `/sport/${category.slug}` },
+            { name: "Home", href: localizedHref(locale, "/") },
+            { name: category.name, href: localizedHref(locale, `/sport/${category.slug}`) },
           ]}
         />
 
@@ -78,7 +84,7 @@ export default async function SportPage({ params, searchParams }: Props) {
           </div>
         </header>
 
-        <GameList leagues={sportLeagues} matches={sportMatches} />
+        <GameList leagues={sportLeagues} matches={sportMatches} locale={locale} t={t} />
 
         {category.content && (
           <section className="space-y-4 py-12">

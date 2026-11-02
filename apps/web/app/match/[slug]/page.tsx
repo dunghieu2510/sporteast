@@ -21,6 +21,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { EmbedPlayer } from "@/components/embed-player";
 import {
   SITE_NAME,
+  SITE_URL,
   jsonLdString,
   matchJsonLd,
   matchSeoDescription,
@@ -28,6 +29,7 @@ import {
   matchSeoTitle,
   matchUrl,
 } from "@/lib/seo";
+import { languageAlternates } from "@/lib/i18n";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -42,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     keywords: matchSeoKeywords(data),
-    alternates: { canonical: matchUrl(data.slug) },
+    alternates: { canonical: matchUrl(data.slug), languages: languageAlternates(SITE_URL, `/match/${slug}`) },
     openGraph: {
       type: "website",
       siteName: SITE_NAME,
