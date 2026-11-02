@@ -84,7 +84,7 @@ export default async function SportPage({ params, searchParams }: Props) {
           </div>
         </header>
 
-        <GameList leagues={sportLeagues} matches={sportMatches} locale={locale} t={t} />
+        <GameList leagues={sportLeagues} matches={sportMatches} locale={locale} pathname={`/sport/${slug}`} t={t} />
 
         {category.content && (
           <section className="space-y-4 py-12">

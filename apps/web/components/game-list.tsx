@@ -6,6 +6,7 @@ import { effectiveStatus, formatGameClock, type LeagueSummary, type MatchSummary
 import { formatStartsIn, formatStartsInShort } from "@/lib/format";
 import { TeamCrest } from "@/components/team-crest";
 import { localizedHref, type Dictionary, type Locale } from "@/lib/i18n";
+import { LanguageSwitcher } from "@/components/language-switcher";
 
 /** Re-render every 30s so "x hours from now" stays fresh. */
 function useNow(intervalMs = 30_000) {
@@ -25,11 +26,13 @@ export function GameList({
   leagues,
   matches,
   locale = "en",
+  pathname,
   t,
 }: {
   leagues: LeagueSummary[];
   matches: MatchSummary[];
   locale?: Locale;
+  pathname: string;
   t: Strings;
 }) {
   const [league, setLeague] = useState<string | null>(null);
@@ -97,6 +100,9 @@ export function GameList({
             color={l.color}
           />
         ))}
+        <div className="ml-auto shrink-0">
+          <LanguageSwitcher locale={locale} pathname={pathname} />
+        </div>
       </div>
 
       <div className="glass rounded-2xl p-2 sm:p-3">

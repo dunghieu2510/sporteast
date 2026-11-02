@@ -1,24 +1,26 @@
-import { DEFAULT_LOCALE, LOCALES, localizedHref, type Locale } from "@/lib/i18n";
-import { getLocale, getPathname } from "@/lib/i18n-server";
+"use client";
 
-const LABELS: Record<Locale, string> = { en: "EN", es: "ES", fr: "FR", de: "DE", pt: "PT" };
+import { useRouter } from "next/navigation";
+import { DEFAULT_LOCALE, LOCALES, localizedHref, type Locale } from "@/lib/i18n";
+
+const LABELS: Record<Locale, string> = { en: "English", es: "Español", fr: "Français", de: "Deutsch", pt: "Português" };
 const ALL_LOCALES: Locale[] = [DEFAULT_LOCALE, ...LOCALES];
 
-export async function LanguageSwitcher() {
-  const [locale, pathname] = await Promise.all([getLocale(), getPathname()]);
-
+/** Dropdown to switch the UI language, preserving the current page's path. */
+export function LanguageSwitcher({ locale, pathname }: { locale: Locale; pathname: string }) {
+  const router = useRouter();
   return (
-    <div className="flex shrink-0 items-center gap-1">
+    <select
+      value={locale}
+      onChange={(e) => router.push(localizedHref(e.target.value as Locale, pathname))}
+      aria-label="Language"
+      className="pixel-tag shrink-0 bg-night-700 px-1.5 py-0.5 text-xs font-semibold text-white"
+    >
       {ALL_LOCALES.map((l) => (
-        <a
-          key={l}
-          href={localizedHref(l, pathname)}
-          aria-current={l === locale ? "true" : undefined}
-          className={`pixel-tag px-1.5 py-0.5 text-[11px] font-bold ${l === locale ? "bg-neon text-night-950" : "bg-night-700 text-white"}`}
-        >
+        <option key={l} value={l}>
           {LABELS[l]}
-        </a>
+        </option>
       ))}
-    </div>
+    </select>
   );
 }

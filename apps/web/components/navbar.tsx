@@ -4,7 +4,6 @@ import { SITE_NAME } from "@/lib/seo";
 import { Logo, LogoMark } from "@/components/logo";
 import { localizedHref } from "@/lib/i18n";
 import { getDictionary } from "@/lib/i18n-server";
-import { LanguageSwitcher } from "@/components/language-switcher";
 
 export async function Navbar() {
   const [{ data }, { data: settings }, { locale, t }] = await Promise.all([
@@ -47,7 +46,6 @@ export async function Navbar() {
               <span className="text-[10px]">›</span>
             </a>
           </nav>
-          <LanguageSwitcher />
         </div>
       </div>
     </header>

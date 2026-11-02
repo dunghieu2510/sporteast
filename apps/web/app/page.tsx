@@ -54,7 +54,7 @@ export default async function HomePage({ searchParams }: Props) {
           <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{t.liveAndUpcoming}</h1>
           <p className="mt-1 text-sm text-muted">{t.liveAndUpcomingSub}</p>
         </header>
-        <GameList leagues={leagues.data ?? []} matches={matches.data ?? []} locale={locale} t={t} />
+        <GameList leagues={leagues.data ?? []} matches={matches.data ?? []} locale={locale} pathname="/" t={t} />
         <HomeContent />
       </div>
     </>
