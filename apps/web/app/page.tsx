@@ -8,6 +8,7 @@ import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import { etDate } from "@/lib/format";
 import { languageAlternates } from "@/lib/i18n";
 import { getDictionary } from "@/lib/i18n-server";
+import { LanguageSwitcher } from "@/components/language-switcher";
 
 const DEFAULT_TITLE = "Live Sports Schedules, Scores & Streams";
 const DEFAULT_HOME_DESC = `Today's NFL, NBA, NHL, MLB, MLS, WNBA and college football schedules with start times in US Eastern and live scores on ${SITE_NAME} — a free streameast alternative.`;
@@ -50,11 +51,14 @@ export default async function HomePage({ searchParams }: Props) {
 
       <div className="flex flex-col gap-6">
         {isMock && <MockNotice />}
-        <header>
-          <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{t.liveAndUpcoming}</h1>
-          <p className="mt-1 text-sm text-muted">{t.liveAndUpcomingSub}</p>
+        <header className="flex items-start justify-between gap-4">
+          <div>
+            <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{t.liveAndUpcoming}</h1>
+            <p className="mt-1 text-sm text-muted">{t.liveAndUpcomingSub}</p>
+          </div>
+          <LanguageSwitcher locale={locale} pathname="/" />
         </header>
-        <GameList leagues={leagues.data ?? []} matches={matches.data ?? []} locale={locale} pathname="/" t={t} />
+        <GameList leagues={leagues.data ?? []} matches={matches.data ?? []} locale={locale} t={t} />
         <HomeContent />
       </div>
     </>

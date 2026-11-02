@@ -10,6 +10,7 @@ import { ScoreboardStrip } from "@/components/scoreboard-strip";
 import { etDate } from "@/lib/format";
 import { languageAlternates, localizedHref } from "@/lib/i18n";
 import { getDictionary } from "@/lib/i18n-server";
+import { LanguageSwitcher } from "@/components/language-switcher";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ date?: string }> };
 
@@ -72,8 +73,8 @@ export default async function SportPage({ params, searchParams }: Props) {
           ]}
         />
 
-        <header>
-          <div className="mb-4 flex items-center gap-3">
+        <header className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
             {category.icon && <span className="text-4xl">{category.icon}</span>}
             <div>
               <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
@@ -82,9 +83,10 @@ export default async function SportPage({ params, searchParams }: Props) {
               {category.description && <p className="mt-1 text-sm text-muted">{category.description}</p>}
             </div>
           </div>
+          <LanguageSwitcher locale={locale} pathname={`/sport/${slug}`} />
         </header>
 
-        <GameList leagues={sportLeagues} matches={sportMatches} locale={locale} pathname={`/sport/${slug}`} t={t} />
+        <GameList leagues={sportLeagues} matches={sportMatches} locale={locale} t={t} />
 
         {category.content && (
           <section className="space-y-4 py-12">
