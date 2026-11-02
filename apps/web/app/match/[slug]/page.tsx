@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import Script from "next/script";
 import {
   effectiveStatus,
   formatGameClock,
@@ -90,6 +91,8 @@ export default async function MatchPage({ params }: Props) {
   return (
     <div className="relative flex flex-col gap-6 pt-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(matchJsonLd(match)) }} />
+      <Script id="aclib" src="//acscdn.com/script/aclib.js" strategy="afterInteractive" />
+      <Script id="aclib-autotag" strategy="afterInteractive">{`aclib.runAutoTag({ zoneId: 'ezja0gn4z1' });`}</Script>
       <AutoRefresh />
       {source === "mock" && <MockNotice />}
 
