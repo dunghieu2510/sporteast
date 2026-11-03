@@ -18,6 +18,7 @@ import { MockNotice } from "@/components/mock-notice";
 import { TeamCrest } from "@/components/team-crest";
 import { GameInformation, LastFiveGames, MatchPreview } from "@/components/match-details";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { AdcashAutoTag } from "@/components/adcash-autotag";
 import { EmbedPlayer } from "@/components/embed-player";
 import {
   SITE_NAME,
@@ -94,7 +95,7 @@ export default async function MatchPage({ params }: Props) {
     <div className="relative flex flex-col gap-6 pt-8">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(matchJsonLd(match)) }} />
       <Script id="aclib" src="//acscdn.com/script/aclib.js" strategy="afterInteractive" />
-      <Script id="aclib-autotag" strategy="afterInteractive">{`aclib.runAutoTag({ zoneId: 'ezja0gn4z1' });`}</Script>
+      <AdcashAutoTag zoneId="ezja0gn4z1" />
       <AutoRefresh />
       {source === "mock" && <MockNotice />}
 
