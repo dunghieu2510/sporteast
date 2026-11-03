@@ -15,13 +15,21 @@ declare global {
  */
 export function AdcashAutoTag({ zoneId }: { zoneId: string }) {
   useEffect(() => {
-    if (window.aclib) {
-      window.aclib.runAutoTag({ zoneId });
+    const ready = () => typeof window.aclib?.runAutoTag === "function";
+    const run = () => {
+      try {
+        window.aclib!.runAutoTag({ zoneId });
+      } catch {
+        // Third-party ad script — never let it take down the page.
+      }
+    };
+    if (ready()) {
+      run();
       return;
     }
     const id = setInterval(() => {
-      if (window.aclib) {
-        window.aclib.runAutoTag({ zoneId });
+      if (ready()) {
+        run();
         clearInterval(id);
       }
     }, 100);
