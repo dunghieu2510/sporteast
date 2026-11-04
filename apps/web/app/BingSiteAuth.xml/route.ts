@@ -6,6 +6,7 @@ import { SITE_KEY } from "@/lib/api";
 const HASHES: Record<string, string> = {
   methstreams: "B754FEBC8A86F7B2F5C52CA74E63AD67",
   crackstreameast: "EC3376F08D2B0C46CD2DEC7030A75C47",
+  crackstreamsv2: "342203A840D059F659F455FFD5F34ED6",
 };
 
 export function GET() {
