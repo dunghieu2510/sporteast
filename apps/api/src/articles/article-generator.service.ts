@@ -86,8 +86,7 @@ export class ArticleGeneratorService {
     const voiceSample = homePage?.content ? homePage.content.replace(/<[^>]+>/g, " ").slice(0, 800) : "";
 
     const prompt = this.buildPrompt(topic, categories, voiceSample);
-    const raw =
-      setting.provider === "openai" ? await this.callOpenAi(setting.apiKey, setting.model, prompt) : await this.callAnthropic(setting.apiKey, setting.model, prompt);
+    const raw = await this.callProvider(setting.provider, setting.apiKey, setting.model, prompt);
 
     let draft: Draft;
     try {
@@ -136,7 +135,7 @@ Suggest ${count} new article topics. Each must be a SPECIFIC angle, not a generi
 Respond with ONLY a JSON array, no markdown fences, no other text, shaped exactly like:
 [{"title": "...", "reason": "why this is worth writing now", "categorySlug": "nba-streams or null"}]`;
 
-    const raw = setting.provider === "openai" ? await this.callOpenAi(setting.apiKey, setting.model, prompt, false) : await this.callAnthropic(setting.apiKey, setting.model, prompt, false);
+    const raw = await this.callProvider(setting.provider, setting.apiKey, setting.model, prompt, false);
     const start = raw.indexOf("[");
     const end = raw.lastIndexOf("]");
     if (start === -1 || end === -1) throw new BadRequestException("AI provider did not return a JSON array of suggestions.");
@@ -158,6 +157,18 @@ Respond with ONLY a single JSON object, no markdown fences, no other text, shape
  "metaDescription": "...", "content": "the article body only, in the markdown subset described above — no title/H1",
  "imagePrompt": "a short description for a retro 8-bit pixel-art cover illustration for this
  article — no real people, no logos, no text in the image, just a generic sports-themed scene"}`;
+  }
+
+  /** Runs the configured provider's call and turns any failure (bad key, network, non-2xx, timeout)
+   * into a BadRequestException carrying the real message, so the admin UI shows it instead of a
+   * generic 500. */
+  private async callProvider(provider: string, apiKey: string, model: string | null, prompt: string, withSearch = true): Promise<string> {
+    try {
+      return provider === "openai" ? await this.callOpenAi(apiKey, model, prompt, withSearch) : await this.callAnthropic(apiKey, model, prompt, withSearch);
+    } catch (err: any) {
+      this.logger.warn(`${provider} call failed: ${err?.message ?? err}`);
+      throw new BadRequestException(`AI provider call failed: ${err?.message ?? err}`);
+    }
   }
 
   private async callAnthropic(apiKey: string, model: string | null, prompt: string, withSearch = true): Promise<string> {
