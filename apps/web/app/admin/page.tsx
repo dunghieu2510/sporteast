@@ -8,8 +8,9 @@ const adminItems = [
   { title: "Category Pages", description: "Add, edit or delete categories and their content", href: "/admin/content/categories", icon: "📂" },
   { title: "Static Pages", description: "Privacy, Terms, DMCA, Contact, About and more", href: "/admin/content/pages", icon: "📄" },
   { title: "Edit Content", description: "Home page and category content", href: "/admin/content", icon: "📝" },
+  { title: "Blog", description: "Research a topic, write with AI, publish to any site", href: "/admin/content/blog", icon: "✍️" },
   { title: "SEO Management", description: "Meta tags, sitemap, robots.txt & more", href: "/admin/seo", icon: "🔍" },
-  { title: "Site Settings", description: "Change the logo text", href: "/admin/settings", icon: "⚙️" },
+  { title: "Site Settings", description: "Logo text and AI content provider", href: "/admin/settings", icon: "⚙️" },
   { title: "Security", description: "2FA, password and admin accounts", href: "/admin/security", icon: "🔒" },
 ];
 
