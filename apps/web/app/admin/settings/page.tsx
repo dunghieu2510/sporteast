@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import type { SiteSettings } from "@arena/types";
+import type { AiProviderConfig, SiteSettings } from "@arena/types";
 import { adminFetch } from "@/lib/admin-api";
 import { AdminGate, Field, inputCls, useSite } from "@/components/admin-ui";
 import { LogoMark } from "@/components/logo";
@@ -18,10 +18,91 @@ export default function AdminSettings() {
           <h1 className="font-display text-3xl font-bold text-white">Site Settings</h1>
         </div>
         <AdminGate>
-          <LogoForm />
+          <div className="flex flex-col gap-8">
+            <LogoForm />
+            <AiProviderForm />
+          </div>
         </AdminGate>
       </div>
     </div>
+  );
+}
+
+function AiProviderForm() {
+  const [cfg, setCfg] = useState<AiProviderConfig | null>(null);
+  const [apiKey, setApiKey] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    adminFetch<AiProviderConfig>("/articles/ai-settings")
+      .then((c) => {
+        setCfg(c);
+        setApiKey(c.apiKey);
+      })
+      .catch((e) => setMsg({ ok: false, text: e.message }));
+  }, []);
+
+  const save = async () => {
+    if (!cfg) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const updated = await adminFetch<AiProviderConfig>("/articles/ai-settings", {
+        method: "PUT",
+        body: JSON.stringify({ provider: cfg.provider, apiKey, model: cfg.model }),
+      });
+      setCfg(updated);
+      setApiKey(updated.apiKey);
+      setMsg({ ok: true, text: "Saved." });
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!cfg) return null;
+
+  return (
+    <section className="glass space-y-6 p-6 sm:p-8">
+      <div>
+        <h2 className="font-display text-lg font-bold text-white">AI content provider</h2>
+        <p className="mt-1 text-sm text-muted">Used by Blog → Research &amp; Generate. Shared across all 3 sites.</p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Provider">
+          <select
+            value={cfg.provider}
+            onChange={(e) => setCfg({ ...cfg, provider: e.target.value as AiProviderConfig["provider"] })}
+            className={inputCls}
+          >
+            <option value="anthropic">Anthropic (Claude)</option>
+            <option value="openai">OpenAI</option>
+          </select>
+        </Field>
+        <Field label="Model" hint="Optional — leave empty for the default.">
+          <input
+            value={cfg.model ?? ""}
+            onChange={(e) => setCfg({ ...cfg, model: e.target.value })}
+            placeholder={cfg.provider === "openai" ? "gpt-5" : "claude-sonnet-5-5"}
+            className={inputCls}
+          />
+        </Field>
+      </div>
+
+      <Field label="API key" hint={cfg.hasKey ? "Leave as-is to keep the current key, or paste a new one to replace it." : "Paste your API key."}>
+        <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} className={inputCls} />
+      </Field>
+
+      <div className="flex flex-wrap items-center gap-4 border-t-2 border-white/10 pt-6">
+        <button onClick={save} disabled={busy} className="bg-neon px-6 py-2.5 font-bold text-night-950 hover:brightness-110 disabled:opacity-50">
+          Save changes
+        </button>
+        {msg && <span className={`text-sm ${msg.ok ? "text-green-400" : "text-live"}`}>{msg.ok ? "✓ " : "✗ "}{msg.text}</span>}
+      </div>
+    </section>
   );
 }
 

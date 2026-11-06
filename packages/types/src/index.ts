@@ -156,6 +156,40 @@ export interface SiteSettings {
   logoTextAccent: string;
 }
 
+// ───────── Blog articles ─────────
+
+export type ArticleStatus = "DRAFT" | "PUBLISHED";
+
+export interface ArticleContent {
+  id: string;
+  site: string;
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  content: string;
+  coverImage: string | null;
+  metaTitle: string | null;
+  metaDescription: string | null;
+  status: ArticleStatus;
+  sourceTopic: string;
+  publishedAt: string | null;
+  updatedAt: string;
+}
+
+export interface ArticleTopicSuggestion {
+  title: string;
+  reason: string;
+  categorySlug: string | null;
+}
+
+/** Admin-facing AI provider config; `apiKey` is masked ("sk-ant-...xxxx") except right after a save. */
+export interface AiProviderConfig {
+  provider: "anthropic" | "openai";
+  apiKey: string;
+  model: string | null;
+  hasKey: boolean;
+}
+
 export interface PageContent {
   id: string;
   slug: string;

@@ -14,6 +14,7 @@ import { AuthModule } from "./auth/auth.module";
 import { DiscordModule } from "./discord/discord.module";
 import { Trend48Module } from "./trend48/trend48.module";
 import { IframelyModule } from "./iframely/iframely.module";
+import { ArticlesModule } from "./articles/articles.module";
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { IframelyModule } from "./iframely/iframely.module";
     DiscordModule,
     Trend48Module,
     IframelyModule,
+    ArticlesModule,
   ],
 })
 export class AppModule {}

@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getCategories, getMatches, getPages } from "@/lib/api";
+import { getArticles, getCategories, getMatches, getPages } from "@/lib/api";
 import { SITE_URL } from "@/lib/seo";
 import { languageAlternates } from "@/lib/i18n";
 
@@ -9,11 +9,12 @@ export const revalidate = 3600;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // limit: 200 (the API max) — without it, old finished matches (ordered by startTime asc) can
   // crowd the default 50 out of today's/upcoming matches entirely.
-  const [cats, pages, matches] = await Promise.all([getCategories(), getPages(), getMatches({ limit: 200 })]);
+  const [cats, pages, matches, articles] = await Promise.all([getCategories(), getPages(), getMatches({ limit: 200 }), getArticles()]);
   const now = new Date();
 
   const entries: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/`, lastModified: now, changeFrequency: "hourly", priority: 1, alternates: { languages: languageAlternates(SITE_URL, "/") } },
+    { url: `${SITE_URL}/blog`, lastModified: now, changeFrequency: "daily", priority: 0.6, alternates: { languages: languageAlternates(SITE_URL, "/blog") } },
   ];
 
   for (const c of cats.data ?? []) {
@@ -33,6 +34,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.3,
       alternates: { languages: languageAlternates(SITE_URL, `/${p.slug}`) },
+    });
+  }
+  for (const a of articles.data ?? []) {
+    entries.push({
+      url: `${SITE_URL}/blog/${a.slug}`,
+      lastModified: new Date(a.updatedAt),
+      changeFrequency: "monthly",
+      priority: 0.5,
+      alternates: { languages: languageAlternates(SITE_URL, `/blog/${a.slug}`) },
     });
   }
   for (const m of matches.data ?? []) {

@@ -19,6 +19,12 @@ const contentPages = [
     href: "/admin/content/pages",
     icon: "📄",
   },
+  {
+    title: "Blog",
+    description: "Research a topic, write a draft with AI, then publish to one or more sites",
+    href: "/admin/content/blog",
+    icon: "✍️",
+  },
 ];
 
 export default function AdminContent() {

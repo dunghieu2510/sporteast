@@ -39,6 +39,11 @@ enum StreamStatus {
   ENDED
 }
 
+enum ArticleStatus {
+  DRAFT
+  PUBLISHED
+}
+
 /// Nguồn nội dung — chỉ những nguồn hợp pháp
 enum ContentSource {
   UGC             // creator tự phát sóng (watch-party, bình luận, giải phong trào)
@@ -112,6 +117,37 @@ model CategoryRedirect {
   createdAt DateTime @default(now())
 
   @@unique([site, fromSlug])
+}
+
+/// Bài blog do tool research+viết tự động tạo ra; 1 draft có thể publish ra nhiều site (1 row/site).
+model Article {
+  id              String        @id @default(cuid())
+  site            String
+  slug            String
+  title           String
+  excerpt         String?       @db.Text
+  content         String        @db.LongText
+  coverImage      String?
+  metaTitle       String?
+  metaDescription String?       @db.Text
+  status          ArticleStatus @default(DRAFT)
+  /// Chủ đề admin đã nhập hoặc chọn từ gợi ý — giữ lại để tránh gợi ý trùng sau này.
+  sourceTopic     String        @db.Text
+  publishedAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([site, slug])
+  @@index([site, status, publishedAt])
+}
+
+/// Cấu hình AI provider (research + viết bài) — dùng chung cho cả 3 site vì chỉ có 1 API server.
+model AiProviderSetting {
+  id        String   @id @default("default")
+  provider  String   @default("anthropic")
+  apiKey    String?  @db.Text
+  model     String?
+  updatedAt DateTime @updatedAt
 }
 
 /// Trang tĩnh: Privacy, Terms, DMCA, Contact, About...

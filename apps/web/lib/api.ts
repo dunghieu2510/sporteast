@@ -1,5 +1,6 @@
 import {
   DEFAULT_SITE,
+  type ArticleContent,
   type CategoryContent,
   type LeagueSummary,
   type MatchDetail,
@@ -10,7 +11,7 @@ import {
 } from "@arena/types";
 import { mockLeagues, mockMatchDetail, mockMatches } from "./mock";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 /** Which site's content (categories/pages/settings) this deployed instance serves. Matches are shared, unaffected. */
 export const SITE_KEY = process.env.SITE_KEY ?? DEFAULT_SITE;
 
@@ -93,4 +94,19 @@ export function getPage(slug: string) {
 
 export function getMatch(slug: string) {
   return request<MatchDetail>(`/matches/${encodeURIComponent(slug)}`, () => mockMatchDetail(slug));
+}
+
+const withAbsoluteCover = (a: ArticleContent): ArticleContent => ({
+  ...a,
+  coverImage: a.coverImage ? `${API_URL}${a.coverImage}` : null,
+});
+
+export async function getArticles() {
+  const res = await request<ArticleContent[]>(`/articles?site=${SITE_KEY}`, () => []);
+  return { ...res, data: res.data?.map(withAbsoluteCover) ?? null };
+}
+
+export async function getArticle(slug: string) {
+  const res = await request<ArticleContent>(`/articles/${encodeURIComponent(slug)}?site=${SITE_KEY}`, () => null);
+  return { ...res, data: res.data ? withAbsoluteCover(res.data) : null };
 }

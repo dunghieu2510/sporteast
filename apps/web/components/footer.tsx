@@ -69,6 +69,11 @@ export async function Footer() {
                   {t.footerLivestreams}
                 </a>
               </li>
+              <li>
+                <Link href={localizedHref(locale, "/blog")} className="text-sm text-muted transition hover:text-white">
+                  {t.footerBlog}
+                </Link>
+              </li>
             </ul>
           </div>
 

@@ -84,3 +84,21 @@ export function siteJsonLd() {
 
 /** Safe to embed in <script>: prevents "</script>" breakouts. */
 export const jsonLdString = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c");
+
+export const articleUrl = (slug: string) => `${SITE_URL}/blog/${slug}`;
+
+export function articleJsonLd(a: { title: string; excerpt: string | null; coverImage: string | null; slug: string; publishedAt: string | null; updatedAt: string }) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: a.title,
+    description: a.excerpt ?? undefined,
+    image: a.coverImage ?? undefined,
+    url: articleUrl(a.slug),
+    datePublished: a.publishedAt ?? a.updatedAt,
+    dateModified: a.updatedAt,
+    author: { "@type": "Organization", name: SITE_NAME },
+    publisher: { "@type": "Organization", name: SITE_NAME },
+    mainEntityOfPage: { "@type": "WebPage", "@id": articleUrl(a.slug) },
+  };
+}

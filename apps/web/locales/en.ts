@@ -17,5 +17,6 @@ export default {
   footerLiveScores: "Live Scores",
   footerHighlights: "Highlights",
   footerLivestreams: "Livestreams",
+  footerBlog: "Blog",
   footerRights: "All rights reserved. Sports content for educational and informational purposes.",
 };

@@ -19,5 +19,6 @@ export default {
   footerLiveScores: "Scores en Direct",
   footerHighlights: "Temps Forts",
   footerLivestreams: "Diffusions en Direct",
+  footerBlog: "Blog",
   footerRights: "Tous droits réservés. Contenu sportif à des fins éducatives et informatives.",
 } satisfies Record<keyof typeof en, string>;

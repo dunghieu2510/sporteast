@@ -1,0 +1,135 @@
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { isValidSite } from "@arena/types";
+import { PrismaService } from "../prisma/prisma.service";
+import { ArticleGeneratorService } from "./article-generator.service";
+
+const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 80);
+
+function siteOf(site: string | undefined): string {
+  if (!site || !isValidSite(site)) throw new BadRequestException(`Unknown site "${site}"`);
+  return site;
+}
+
+@Injectable()
+export class ArticlesService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly generator: ArticleGeneratorService,
+  ) {}
+
+  listPublished(site?: string) {
+    return this.prisma.article.findMany({
+      where: { site: siteOf(site), status: "PUBLISHED" },
+      orderBy: { publishedAt: "desc" },
+    });
+  }
+
+  async getPublishedBySlug(slug: string, site?: string) {
+    const row = await this.prisma.article.findUnique({ where: { site_slug: { site: siteOf(site), slug } } });
+    if (!row || row.status !== "PUBLISHED") throw new NotFoundException(`Article "${slug}" not found`);
+    return row;
+  }
+
+  // ───── Admin ─────
+
+  listAll(site?: string) {
+    return this.prisma.article.findMany({ where: { site: siteOf(site) }, orderBy: { createdAt: "desc" } });
+  }
+
+  async getById(id: string) {
+    const row = await this.prisma.article.findUnique({ where: { id } });
+    if (!row) throw new NotFoundException("Article not found");
+    return row;
+  }
+
+  async generate(topic: string, site?: string) {
+    const s = siteOf(site);
+    if (!topic?.trim()) throw new BadRequestException(`"topic" is required`);
+    const { draft, coverImage } = await this.generator.generateDraft(topic.trim(), s);
+
+    const baseSlug = slugify(draft.title) || slugify(topic.trim()) || "article";
+    let slug = baseSlug;
+    for (let i = 2; await this.prisma.article.findUnique({ where: { site_slug: { site: s, slug } } }); i++) {
+      slug = `${baseSlug}-${i}`;
+    }
+
+    return this.prisma.article.create({
+      data: {
+        site: s,
+        slug,
+        title: draft.title,
+        excerpt: draft.excerpt,
+        content: draft.content,
+        coverImage,
+        metaTitle: draft.metaTitle,
+        metaDescription: draft.metaDescription,
+        sourceTopic: topic.trim(),
+        status: "DRAFT",
+      },
+    });
+  }
+
+  suggestTopics(site?: string) {
+    return this.generator.suggestTopics(siteOf(site));
+  }
+
+  async update(id: string, body: Record<string, unknown>) {
+    await this.getById(id);
+    const data: Record<string, unknown> = {};
+    for (const key of ["title", "excerpt", "content", "coverImage", "metaTitle", "metaDescription"] as const) {
+      if (typeof body[key] === "string") data[key] = body[key];
+    }
+    return this.prisma.article.update({ where: { id }, data });
+  }
+
+  /** Publishes one draft into a row per selected site (the draft's own site included if listed). */
+  async publish(id: string, sites: string[]) {
+    if (!Array.isArray(sites) || !sites.length) throw new BadRequestException(`"sites" must be a non-empty array`);
+    for (const s of sites) siteOf(s);
+
+    const source = await this.getById(id);
+    const now = new Date();
+    const results = [];
+    for (const site of sites) {
+      if (site === source.site) {
+        results.push(await this.prisma.article.update({ where: { id }, data: { status: "PUBLISHED", publishedAt: now } }));
+        continue;
+      }
+      let slug = source.slug;
+      for (let i = 2; await this.prisma.article.findUnique({ where: { site_slug: { site, slug } } }); i++) {
+        slug = `${source.slug}-${i}`;
+      }
+      results.push(
+        await this.prisma.article.create({
+          data: {
+            site,
+            slug,
+            title: source.title,
+            excerpt: source.excerpt,
+            content: source.content,
+            coverImage: source.coverImage,
+            metaTitle: source.metaTitle,
+            metaDescription: source.metaDescription,
+            sourceTopic: source.sourceTopic,
+            status: "PUBLISHED",
+            publishedAt: now,
+          },
+        }),
+      );
+    }
+    return results;
+  }
+
+  async remove(id: string) {
+    await this.getById(id);
+    await this.prisma.article.delete({ where: { id } });
+    return { deleted: id };
+  }
+}
