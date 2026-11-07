@@ -4,7 +4,11 @@ import { MatchStatus } from "@arena/db";
 import { PrismaService } from "../prisma/prisma.service";
 
 const TREND48_API = "https://trend48.st/api";
-const TREND48_CATEGORY: Record<string, string> = { "nba-streams": "basketball", nhl: "hockey", nfl: "american-football" };
+const TREND48_CATEGORY: Record<string, string> = { "nba-streams": "basketball", nhl: "hockey", nfl: "american-football", ncaaf: "american-football" };
+/** NCAAF already has a "Main" embed from iframely.lol — only add trend48 as "Link 2" here, not
+ * the full Main/Link 1/Link 2 set used for the other leagues. */
+const NCAAF_ONLY_SOURCE = { title: "Link 2", suffix: "?source=admin&stream=2" };
+const NCAAF_SORT_ORDER = 1;
 /** The 3 sources to attach per match: the base watch_url, then 2 pinned alternate streams. */
 const SOURCES = [
   { title: "Main", suffix: "" },
@@ -65,7 +69,8 @@ interface SyncMatch {
 }
 
 /**
- * Auto-attaches a trend48.st stream embed (Main/Link 1/Link 2) to each NBA/NHL/NFL match,
+ * Auto-attaches a trend48.st stream embed (Main/Link 1/Link 2) to each NBA/NHL/NFL match
+ * (NCAAF gets only Link 2 — it already has a "Main" embed from iframely.lol),
  * matched by exact "Away vs Home" title against trend48's own API (so those links are never
  * guessed/stale) — plus a 4th NBA-only embed built from taifood-blog.asia's URL pattern.
  *
@@ -108,8 +113,13 @@ export class Trend48Service {
 
         const base = links.get(`${m.awayTeam.name} vs ${m.homeTeam.name}`);
         if (base) {
-          for (const [i, { title, suffix }] of SOURCES.entries()) {
-            if (await this.attachEmbed(m.id, title, `${base}${suffix}`, i)) added++;
+          if (m.league.slug === "ncaaf") {
+            const { title, suffix } = NCAAF_ONLY_SOURCE;
+            if (await this.attachEmbed(m.id, title, `${base}${suffix}`, NCAAF_SORT_ORDER)) added++;
+          } else {
+            for (const [i, { title, suffix }] of SOURCES.entries()) {
+              if (await this.attachEmbed(m.id, title, `${base}${suffix}`, i)) added++;
+            }
           }
         }
 
