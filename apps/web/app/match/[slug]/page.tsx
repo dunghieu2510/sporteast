@@ -86,10 +86,10 @@ export default async function MatchPage({ params }: Props) {
   const homeColor = match.homeTeam?.primaryColor ?? match.league.color;
   const awayColor = match.awayTeam?.primaryColor ?? match.league.color;
   const gameClock = formatGameClock(match.league.sport.slug, match.period, match.clock);
-  // Embeds only once we're within 15min of kickoff (or already live/finished) — no point opening the
-  // player hours early.
+  // Embeds only once we're within 15min of kickoff through the final whistle — no point opening
+  // the player hours early, and once FINISHED/POSTPONED there's nothing left to stream.
   const minsToStart = (new Date(match.startTime).getTime() - Date.now()) / 60_000;
-  const embedsReady = match.status !== "SCHEDULED" || minsToStart <= 15;
+  const embedsReady = match.status === "LIVE" || (match.status === "SCHEDULED" && minsToStart <= 15);
 
   return (
     <div className="relative flex flex-col gap-6 pt-8">
@@ -133,12 +133,12 @@ export default async function MatchPage({ params }: Props) {
       <div className="flex flex-col gap-6">
         {match.embeds.length > 0 && embedsReady ? (
           <EmbedPlayer embeds={match.embeds} title={match.title} />
-        ) : match.embeds.length > 0 ? (
+        ) : match.embeds.length > 0 && match.status === "SCHEDULED" ? (
           <div className="glass flex flex-col items-center gap-2 p-10 text-center">
             <p className="text-sm text-muted">Stream opens 15 minutes before kickoff</p>
             <p className="text-xl text-neon">{formatStartsIn(match.startTime)}</p>
           </div>
-        ) : stream?.embedUrl ? (
+        ) : stream?.embedUrl && embedsReady ? (
           <Player stream={stream} />
         ) : null}
         <Timeline events={match.events} match={match} />
