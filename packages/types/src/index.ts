@@ -65,6 +65,8 @@ export interface MatchSummary {
   period: number | null;
   clock: string | null;
   venue: string | null;
+  /** Always sorts first and never auto-flips to FINISHED by elapsed time (e.g. NFL RedZone). */
+  pinned: boolean;
   league: LeagueSummary;
   /** Null for events without teams (e.g. MMA fight cards). */
   homeTeam: TeamSummary | null;
@@ -225,9 +227,12 @@ export function gameWindowMs(m: WindowedMatch): number {
 }
 
 /** SCHEDULED → LIVE at start time → FINISHED 4h after start (6h for MMA/Boxing/NFL).
- * POSTPONED / FINISHED never change. */
-export function effectiveStatus(m: WindowedMatch & { status: MatchStatus; startTime: string }, now = Date.now()): MatchStatus {
-  if (m.status === "POSTPONED" || m.status === "FINISHED") return m.status;
+ * POSTPONED / FINISHED / pinned (e.g. NFL RedZone) never change. */
+export function effectiveStatus(
+  m: WindowedMatch & { status: MatchStatus; startTime: string; pinned?: boolean },
+  now = Date.now(),
+): MatchStatus {
+  if (m.status === "POSTPONED" || m.status === "FINISHED" || m.pinned) return m.status;
   const start = new Date(m.startTime).getTime();
   if (now >= start + gameWindowMs(m)) return "FINISHED";
   if (now >= start) return "LIVE";

@@ -35,6 +35,7 @@ function toSummary(m: FixtureMatch): MatchSummary {
     period: m.period ?? null,
     clock: m.clock ?? null,
     venue: m.venue ?? null,
+    pinned: false,
     league,
     homeTeam: team(m.home),
     awayTeam: team(m.away),

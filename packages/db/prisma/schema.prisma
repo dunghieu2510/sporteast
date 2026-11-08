@@ -282,6 +282,9 @@ model Match {
   externalId String?     @unique
   /// Game Information + Last Five Games (MatchDetails in @arena/types)
   details    Json?
+  /// Always sorts first and never auto-flips to FINISHED by elapsed time (e.g. NFL RedZone) —
+  /// admin sets `status` once (usually LIVE) and it stays that way regardless of startTime.
+  pinned     Boolean     @default(false)
   updatedAt  DateTime    @updatedAt
 
   league      League       @relation(fields: [leagueId], references: [id])

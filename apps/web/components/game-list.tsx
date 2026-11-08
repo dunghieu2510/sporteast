@@ -50,13 +50,14 @@ export function GameList({
   }, []);
 
   // Status follows the clock (LIVE at start time, FINISHED 4h later) without a page reload.
-  // Live first, then by start time; finished games are hidden.
+  // Pinned (e.g. NFL RedZone) always first, then live, then by start time; finished games hidden.
   const upcoming = useMemo(
     () =>
       matches
         .map((m) => ({ ...m, status: effectiveStatus(m, now) }))
         .filter((m) => m.status === "LIVE" || m.status === "SCHEDULED")
         .sort((a, b) => {
+          if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
           if ((a.status === "LIVE") !== (b.status === "LIVE")) return a.status === "LIVE" ? -1 : 1;
           return a.startTime.localeCompare(b.startTime);
         }),

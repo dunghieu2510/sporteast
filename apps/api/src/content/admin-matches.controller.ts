@@ -81,6 +81,12 @@ function parseStatus(raw: unknown): MatchStatus | undefined {
   return v;
 }
 
+function parseBool(raw: unknown): boolean | undefined {
+  if (raw === undefined) return undefined;
+  if (typeof raw !== "boolean") throw new BadRequestException(`"pinned" must be true or false`);
+  return raw;
+}
+
 const matchView = {
   omit: { details: true },
   include: {
@@ -133,10 +139,11 @@ export class AdminMatchesController {
     const leagueId = await this.resolveLeagueId(body ?? {});
     const venue = optionalText(body?.venue, "venue", 150);
     const status = parseStatus(body?.status) ?? MatchStatus.SCHEDULED;
+    const pinned = parseBool(body?.pinned) ?? false;
     const slug = await this.uniqueSlug(title, startTime);
 
     const match = await this.prisma.match.create({
-      data: { slug, title, leagueId, startTime, status, venue, externalId: null },
+      data: { slug, title, leagueId, startTime, status, venue, pinned, externalId: null },
       ...matchView,
     });
     this.indexNow.submit([`/match/${match.slug}`, "/"]);
@@ -155,12 +162,15 @@ export class AdminMatchesController {
       leagueId?: string;
       venue?: string | null;
       status?: MatchStatus;
+      pinned?: boolean;
     } = {};
     if (b.title !== undefined) data.title = requireText(b.title, "title", 150);
     if (b.startTime !== undefined) data.startTime = etToUtc(b.startTime);
     if (b.venue !== undefined) data.venue = optionalText(b.venue, "venue", 150);
     const status = parseStatus(b.status);
     if (status) data.status = status;
+    const pinned = parseBool(b.pinned);
+    if (pinned !== undefined) data.pinned = pinned;
     if (b.leagueId !== undefined || b.leagueSlug !== undefined) data.leagueId = await this.resolveLeagueId(b);
 
     // Keep the slug stable so the public URL never breaks.

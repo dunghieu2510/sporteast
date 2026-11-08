@@ -15,6 +15,7 @@ type Row = {
   homeScore: number;
   awayScore: number;
   venue: string | null;
+  pinned: boolean;
   externalId: string | null;
   _count: { embeds: number };
   league: { slug: string; name: string; color: string; icon: string | null; sport: { slug: string } };
@@ -29,6 +30,7 @@ type MatchPayload = {
   startTime: string;
   venue: string;
   status: MatchStatus;
+  pinned: boolean;
   leagueId?: string;
   leagueName?: string;
   leagueSlug?: string;
@@ -217,7 +219,7 @@ function DayList() {
             leagues={leaguesAll}
             busy={busy}
             submitLabel="Create match"
-            initial={{ title: "", leagueId: "", startTime: defaultStart, venue: "", status: "SCHEDULED" }}
+            initial={{ title: "", leagueId: "", startTime: defaultStart, venue: "", status: "SCHEDULED", pinned: false }}
             onCancel={() => setShowAdd(false)}
             onSubmit={(payload) => run(() => createMatch(payload).then(() => setShowAdd(false)), "Match created.")}
           />
@@ -281,6 +283,7 @@ function DayList() {
                         </span>
                       </td>
                       <td className="px-3 py-3">
+                        {m.pinned && <span title="Pinned — always first, never expires">📌</span>}
                         <Link href={`/match/${m.slug}`} target="_blank" className="font-semibold text-white hover:text-neon">
                           {m.title}
                         </Link>
@@ -363,6 +366,7 @@ function DayList() {
                               startTime: toEtInput(m.startTime),
                               venue: m.venue ?? "",
                               status: m.status,
+                              pinned: m.pinned,
                             }}
                             onCancel={() => setEditing(null)}
                             onSubmit={(payload) => run(() => saveMatch(m.id, payload).then(() => setEditing(null)), "Match updated.")}
@@ -394,7 +398,7 @@ const saveMatch = (id: string, payload: MatchPayload) =>
   adminFetch(`/matches/${id}`, { method: "PUT", body: JSON.stringify(payload) }).then(() => undefined);
 const deleteMatch = (id: string) => adminFetch(`/matches/${id}`, { method: "DELETE" }).then(() => undefined);
 
-type FormInitial = { title: string; leagueId: string; startTime: string; venue: string; status: MatchStatus };
+type FormInitial = { title: string; leagueId: string; startTime: string; venue: string; status: MatchStatus; pinned: boolean };
 
 function MatchForm({
   leagues,
@@ -418,13 +422,14 @@ function MatchForm({
   const [startTime, setStartTime] = useState(initial.startTime);
   const [venue, setVenue] = useState(initial.venue);
   const [status, setStatus] = useState<MatchStatus>(initial.status);
+  const [pinned, setPinned] = useState(initial.pinned);
 
   const isNew = leagueId === "__new";
   const canSubmit =
     title.trim() && startTime && (isNew ? newName.trim() && newSlug.trim() : leagueId);
 
   const submit = () => {
-    const payload: MatchPayload = { title: title.trim(), startTime, venue: venue.trim(), status };
+    const payload: MatchPayload = { title: title.trim(), startTime, venue: venue.trim(), status, pinned };
     if (isNew) {
       payload.leagueName = newName.trim();
       payload.leagueSlug = newSlug.trim();
@@ -510,6 +515,11 @@ function MatchForm({
           </select>
         </label>
       </div>
+
+      <label className="flex items-center gap-2 text-xs font-semibold text-white/80">
+        <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} className="size-4 accent-[#ffd23f]" />
+        📌 Pin to top (never expires) — for always-on channels like NFL RedZone
+      </label>
 
       <div className="flex items-center gap-3">
         <button
