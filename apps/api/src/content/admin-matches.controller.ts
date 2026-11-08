@@ -84,7 +84,7 @@ function parseStatus(raw: unknown): MatchStatus | undefined {
 const matchView = {
   omit: { details: true },
   include: {
-    league: { select: { slug: true, name: true, color: true, icon: true } },
+    league: { select: { slug: true, name: true, color: true, icon: true, sport: { select: { slug: true } } } },
     homeTeam: { select: { name: true, shortName: true } },
     awayTeam: { select: { name: true, shortName: true } },
     _count: { select: { embeds: true } },

@@ -1,4 +1,4 @@
-import { GAME_WINDOW_MS, SITES, type MatchDetail, type MatchSummary } from "@arena/types";
+import { gameWindowMs, SITES, type MatchDetail, type MatchSummary } from "@arena/types";
 import { SITE_KEY } from "./api";
 import { formatKickoff } from "./format";
 
@@ -29,10 +29,10 @@ export const matchSeoKeywords = (m: SeoMatch) => [
 
 export const matchUrl = (slug: string) => `${SITE_URL}/match/${slug}`;
 
-/** schema.org SportsEvent; every game ends 4h after it starts. */
+/** schema.org SportsEvent; every game ends 4h after it starts (6h for MMA/Boxing/NFL). */
 export function matchJsonLd(m: MatchDetail) {
   const start = new Date(m.startTime);
-  const end = new Date(start.getTime() + GAME_WINDOW_MS);
+  const end = new Date(start.getTime() + gameWindowMs(m));
   const venue = m.details?.info.venue;
   const teamLd = (t: { name: string }) => ({ "@type": "SportsTeam", name: t.name, sport: m.league.sport.name });
 

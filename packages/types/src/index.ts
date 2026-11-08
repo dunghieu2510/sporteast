@@ -208,12 +208,28 @@ export interface PageContent {
 
 /** A game is treated as over this long after its start time. */
 export const GAME_WINDOW_MS = 4 * 60 * 60 * 1000;
+/** MMA/Boxing cards (several fights) and NFL games commonly run longer than 4h. */
+export const EXTENDED_GAME_WINDOW_MS = 6 * 60 * 60 * 1000;
+const EXTENDED_WINDOW_SPORTS = new Set(["mma", "boxing"]);
+const EXTENDED_WINDOW_LEAGUES = new Set(["nfl"]);
 
-/** SCHEDULED → LIVE at start time → FINISHED 4h after start. POSTPONED / FINISHED never change. */
-export function effectiveStatus(m: { status: MatchStatus; startTime: string }, now = Date.now()): MatchStatus {
+interface WindowedMatch {
+  league?: { slug: string; sport?: { slug: string } };
+}
+
+export function gameWindowMs(m: WindowedMatch): number {
+  if (!m.league) return GAME_WINDOW_MS;
+  return EXTENDED_WINDOW_LEAGUES.has(m.league.slug) || (!!m.league.sport && EXTENDED_WINDOW_SPORTS.has(m.league.sport.slug))
+    ? EXTENDED_GAME_WINDOW_MS
+    : GAME_WINDOW_MS;
+}
+
+/** SCHEDULED → LIVE at start time → FINISHED 4h after start (6h for MMA/Boxing/NFL).
+ * POSTPONED / FINISHED never change. */
+export function effectiveStatus(m: WindowedMatch & { status: MatchStatus; startTime: string }, now = Date.now()): MatchStatus {
   if (m.status === "POSTPONED" || m.status === "FINISHED") return m.status;
   const start = new Date(m.startTime).getTime();
-  if (now >= start + GAME_WINDOW_MS) return "FINISHED";
+  if (now >= start + gameWindowMs(m)) return "FINISHED";
   if (now >= start) return "LIVE";
   return m.status;
 }

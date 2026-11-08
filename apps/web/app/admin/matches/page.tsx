@@ -17,7 +17,7 @@ type Row = {
   venue: string | null;
   externalId: string | null;
   _count: { embeds: number };
-  league: { slug: string; name: string; color: string; icon: string | null };
+  league: { slug: string; name: string; color: string; icon: string | null; sport: { slug: string } };
   homeTeam: { name: string; shortName: string } | null;
   awayTeam: { name: string; shortName: string } | null;
 };
