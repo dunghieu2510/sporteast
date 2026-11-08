@@ -5,16 +5,21 @@ import { PrismaService } from "../prisma/prisma.service";
 
 const TREND48_API = "https://trend48.st/api";
 const TREND48_CATEGORY: Record<string, string> = { "nba-streams": "basketball", nhl: "hockey", nfl: "american-football", ncaaf: "american-football" };
-/** NCAAF already has a "Main" embed from iframely.lol — only add trend48 as "Link 2" here, not
- * the full Main/Link 1/Link 2 set used for the other leagues. */
-const NCAAF_ONLY_SOURCE = { title: "Link 2", suffix: "?source=admin&stream=2" };
-const NCAAF_SORT_ORDER = 1;
-/** The 3 sources to attach per match: the base watch_url, then 2 pinned alternate streams. */
-const SOURCES = [
-  { title: "Main", suffix: "" },
-  { title: "Link 1", suffix: "?source=admin&stream=1" },
-  { title: "Link 2", suffix: "?source=admin&stream=2" },
-];
+/** The 3 sources trend48 can give per match. */
+const MAIN = { title: "Main", suffix: "", sortOrder: 0 };
+const LINK_1 = { title: "Link 1", suffix: "?source=admin&stream=1", sortOrder: 1 };
+const LINK_2 = { title: "Link 2", suffix: "?source=admin&stream=2", sortOrder: 2 };
+
+/** Which of trend48's sources to attach per league. NHL gets the full set. NCAAF already has a
+ * "Main" embed from iframely.lol, and NBA/NFL now get their "Main" from topstreamer.site instead
+ * (trend48's own "Main" shows a fake "needs permission" error when iframed) — so all three only
+ * get Link 2 here. */
+const LEAGUE_SOURCES: Record<string, { title: string; suffix: string; sortOrder: number }[]> = {
+  nhl: [MAIN, LINK_1, LINK_2],
+  "nba-streams": [LINK_2],
+  nfl: [LINK_2],
+  ncaaf: [LINK_2],
+};
 
 const TAIFOOD_DOMAIN = "https://taifood-blog.asia";
 /** taifood-blog.asia's own team codes — not standard ESPN abbreviations (e.g. "ny" not "nyk",
@@ -69,10 +74,11 @@ interface SyncMatch {
 }
 
 /**
- * Auto-attaches a trend48.st stream embed (Main/Link 1/Link 2) to each NBA/NHL/NFL match
- * (NCAAF gets only Link 2 — it already has a "Main" embed from iframely.lol),
- * matched by exact "Away vs Home" title against trend48's own API (so those links are never
- * guessed/stale) — plus a 4th NBA-only embed built from taifood-blog.asia's URL pattern.
+ * Auto-attaches trend48.st stream embeds — the full Main/Link 1/Link 2 set for NHL, just Link 2
+ * for NBA/NFL/NCAAF (see LEAGUE_SOURCES) — matched by exact "Away vs Home" title against
+ * trend48's own API (so those links are never guessed/stale), plus a 4th NBA-only embed built
+ * from taifood-blog.asia's URL pattern. Also deletes any stale trend48 "Main"/"Link 1" embed
+ * still attached to an NBA/NFL match from before that combo was dropped.
  *
  * shortcut: trend48 title match only — a team-name mismatch (abbreviation vs full name)
  * silently skips that match rather than guessing a link; upgrade to fuzzy matching if real
@@ -113,22 +119,26 @@ export class Trend48Service {
 
         const base = links.get(`${m.awayTeam.name} vs ${m.homeTeam.name}`);
         if (base) {
-          if (m.league.slug === "ncaaf") {
-            const { title, suffix } = NCAAF_ONLY_SOURCE;
-            if (await this.attachEmbed(m.id, title, `${base}${suffix}`, NCAAF_SORT_ORDER)) added++;
-          } else {
-            for (const [i, { title, suffix }] of SOURCES.entries()) {
-              if (await this.attachEmbed(m.id, title, `${base}${suffix}`, i)) added++;
-            }
+          for (const { title, suffix, sortOrder } of LEAGUE_SOURCES[m.league.slug] ?? []) {
+            if (await this.attachEmbed(m.id, title, `${base}${suffix}`, sortOrder)) added++;
           }
         }
 
         if (m.league.slug === "nba-streams") {
           const link4 = this.taifoodLink(m);
-          if (link4 && (await this.attachEmbed(m.id, "Link 4", link4, SOURCES.length))) added++;
+          if (link4 && (await this.attachEmbed(m.id, "Link 4", link4, 3))) added++;
         }
       }
       if (added) this.logger.log(`Added ${added} embed(s)`);
+
+      const removed = await this.prisma.matchEmbed.deleteMany({
+        where: {
+          title: { in: [MAIN.title, LINK_1.title] },
+          url: { startsWith: `${TREND48_API.replace("/api", "")}/` },
+          match: { league: { slug: { in: ["nba-streams", "nfl"] } } },
+        },
+      });
+      if (removed.count) this.logger.log(`Removed ${removed.count} stale trend48 Main/Link 1 embed(s)`);
     } catch (err: any) {
       this.logger.warn(`Sync failed: ${err?.message ?? err}`);
     }
