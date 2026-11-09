@@ -8,13 +8,14 @@ import { getDictionary } from "@/lib/i18n-server";
 import { formatEtDate } from "@/lib/format";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const title = `Blog · ${SITE_NAME}`;
+  // Just "Blog" here — the root layout's title template already appends "· SITE_NAME".
+  const title = "Blog";
   const description = `News, guides and schedules from ${SITE_NAME}.`;
   return {
     title,
     description,
     alternates: { canonical: `${SITE_URL}/blog`, languages: languageAlternates(SITE_URL, "/blog") },
-    openGraph: { type: "website", siteName: SITE_NAME, url: `${SITE_URL}/blog`, title, description },
+    openGraph: { type: "website", siteName: SITE_NAME, url: `${SITE_URL}/blog`, title: `${title} · ${SITE_NAME}`, description },
   };
 }
 
