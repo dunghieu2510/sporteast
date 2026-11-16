@@ -50,10 +50,10 @@ export const ESPN_LEAGUE_SLUGS = new Set(LEAGUES.map((l) => l.slug));
  * NCAAF (762 teams across every division, ungated by ESPN here), MLS and WNBA are left out on
  * purpose; their teams still get a logo the normal way, the first time they appear in a match.
  */
-const LOGO_CRAWL_SLUGS = new Set(["nfl", "nhl", "mlb"]);
+const LOGO_CRAWL_SLUGS = new Set(["nfl", "nhl", "mlb", "nba-streams"]);
 
 /** Leagues that show the colored short-name badge instead of a team logo — never store one. */
-const NO_LOGO_SLUGS = new Set(["nba-streams"]);
+const NO_LOGO_SLUGS = new Set<string>();
 
 /** YYYY-MM-DD theo giờ miền Đông Mỹ (cách ESPN chia ngày). */
 const etDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
