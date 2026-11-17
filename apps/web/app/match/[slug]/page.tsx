@@ -232,6 +232,7 @@ function Player({ stream }: { stream?: StreamSummary }) {
             className="absolute inset-0 size-full"
             allow="autoplay; fullscreen; picture-in-picture"
             allowFullScreen
+            sandbox="allow-scripts allow-same-origin allow-forms"
           />
         ) : (
           <div className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-muted">

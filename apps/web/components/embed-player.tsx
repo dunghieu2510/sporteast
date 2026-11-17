@@ -19,6 +19,9 @@ export function EmbedPlayer({ embeds, title }: { embeds: EmbedLink[]; title: str
           allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
           allowFullScreen
           referrerPolicy="origin"
+          // No allow-popups/allow-top-navigation/allow-modals: blocks popunder ads and whole-tab
+          // redirects some stream sources inject, without breaking normal video playback.
+          sandbox="allow-scripts allow-same-origin allow-forms"
         />
       </div>
       {embeds.length > 1 && (
