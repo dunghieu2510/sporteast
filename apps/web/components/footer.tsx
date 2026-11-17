@@ -1,10 +1,17 @@
 import Link from "next/link";
 
-import { getCategories, getPages, getSettings } from "@/lib/api";
+import { getCategories, getPages, getSettings, SITE_KEY } from "@/lib/api";
 import { Logo } from "@/components/logo";
 import { SITE_NAME } from "@/lib/seo";
 import { localizedHref } from "@/lib/i18n";
 import { getDictionary } from "@/lib/i18n-server";
+
+/** Cross-links to the other sites in the same network. */
+const BACKLINKS: Record<string, { label: string; href: string }> = {
+  methstreams: { label: "methstreams", href: "https://methstreamsv2.com" },
+  crackstreamsv2: { label: "crackstreams", href: "https://crackstreamsv2.net" },
+  crackstreameast: { label: "streameast", href: "https://crackstreameast.net" },
+};
 
 export async function Footer() {
   const currentYear = new Date().getFullYear();
@@ -18,6 +25,7 @@ export async function Footer() {
     .filter((p) => p.showInFooter && p.slug !== "home") // "home" is the homepage article, not a footer link
     .map((p) => ({ label: p.title, href: localizedHref(locale, `/${p.slug}`) }));
   const sportLinks = (categories.data ?? []).map((c) => ({ label: c.name, href: localizedHref(locale, `/sport/${c.slug}`) }));
+  const backlinks = Object.entries(BACKLINKS).filter(([key]) => key !== SITE_KEY).map(([, v]) => v);
 
   return (
     <footer className="border-t-4 border-pixel-ink bg-night-950">
@@ -74,6 +82,13 @@ export async function Footer() {
                   {t.footerBlog}
                 </Link>
               </li>
+              {backlinks.map((b) => (
+                <li key={b.href}>
+                  <a href={b.href} target="_blank" rel="noopener" className="text-sm text-muted transition hover:text-white">
+                    {b.label}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
 
