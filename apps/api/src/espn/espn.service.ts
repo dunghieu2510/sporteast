@@ -90,6 +90,9 @@ export class EspnSyncService implements OnApplicationBootstrap {
       const finished = await this.prisma.match.updateMany({
         where: {
           status: { in: [MatchStatus.SCHEDULED, MatchStatus.LIVE] },
+          // Manual matches (MMA/Boxing cards, pinned channels like NFL RedZone) are admin-controlled
+          // and must stay "safe from auto-sync" — only force-finish ESPN-synced ones here.
+          externalId: { startsWith: ID_PREFIX },
           startTime: { lte: new Date(now - OVERDUE_HOURS * 3_600_000) },
         },
         data: { status: MatchStatus.FINISHED },
