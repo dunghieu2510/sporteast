@@ -37,7 +37,9 @@ export default async function HomePage({ searchParams }: Props) {
   const date = dateParam && DATE_RE.test(dateParam) ? dateParam : etDate(0);
   const [leagues, matches, { locale, t }] = await Promise.all([
     getLeagues(),
-    getMatches({ status: ["SCHEDULED", "LIVE"] }),
+    // limit: 200 (the API max) — a busy day easily has 50+ earlier-starting games across every
+    // league, which would push a late-night match (e.g. an 11pm MMA card) out of the default cap.
+    getMatches({ status: ["SCHEDULED", "LIVE"], limit: 200 }),
     getDictionary(),
   ]);
   const isMock = leagues.source === "mock" || matches.source === "mock";

@@ -45,7 +45,9 @@ export default async function SportPage({ params, searchParams }: Props) {
 
   const [leagues, matches, { locale, t }] = await Promise.all([
     getLeagues(),
-    getMatches({ status: ["SCHEDULED", "LIVE"] }),
+    // limit: 200 — this page filters the global list down to one sport client-side, so it needs
+    // the same headroom as the homepage or a late/off-peak match can get crowded out of the default cap.
+    getMatches({ status: ["SCHEDULED", "LIVE"], limit: 200 }),
     getDictionary(),
   ]);
   const isMock = leagues.source === "mock" || matches.source === "mock";
