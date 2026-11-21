@@ -3,7 +3,7 @@ import { Cron } from "@nestjs/schedule";
 import { MatchStatus } from "@arena/db";
 import { PrismaService } from "../prisma/prisma.service";
 
-const TREND48_API = "https://trend48.st/api";
+const TREND48_API = "https://trend8.st/api";
 const TREND48_CATEGORY: Record<string, string> = { "nba-streams": "basketball", nhl: "hockey", nfl: "american-football", ncaaf: "american-football" };
 /** The 3 sources trend48 can give per match. */
 const MAIN = { title: "Main", suffix: "", sortOrder: 0 };
