@@ -44,7 +44,7 @@ export class EspnMmaService {
     private readonly indexNow: IndexNowService,
   ) {}
 
-  @Cron("*/15 * * * *")
+  @Cron("0 0 */2 * *")
   async sync(): Promise<void> {
     if (this.running) return;
     this.running = true;
