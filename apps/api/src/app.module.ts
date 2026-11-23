@@ -16,6 +16,7 @@ import { Trend48Module } from "./trend48/trend48.module";
 import { IframelyModule } from "./iframely/iframely.module";
 import { ArticlesModule } from "./articles/articles.module";
 import { TopstreamerModule } from "./topstreamer/topstreamer.module";
+import { EspnMmaModule } from "./espn-mma/espn-mma.module";
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { TopstreamerModule } from "./topstreamer/topstreamer.module";
     IframelyModule,
     ArticlesModule,
     TopstreamerModule,
+    EspnMmaModule,
   ],
 })
 export class AppModule {}
