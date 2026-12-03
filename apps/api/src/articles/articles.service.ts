@@ -80,6 +80,22 @@ export class ArticlesService {
     return this.generator.suggestTopics(siteOf(site));
   }
 
+  /** Blank draft for writing by hand — no AI call. */
+  async createManual(title: string, site?: string) {
+    const s = siteOf(site);
+    if (!title?.trim()) throw new BadRequestException(`"title" is required`);
+
+    const baseSlug = slugify(title.trim()) || "article";
+    let slug = baseSlug;
+    for (let i = 2; await this.prisma.article.findUnique({ where: { site_slug: { site: s, slug } } }); i++) {
+      slug = `${baseSlug}-${i}`;
+    }
+
+    return this.prisma.article.create({
+      data: { site: s, slug, title: title.trim(), content: "", sourceTopic: "(manual)", status: "DRAFT" },
+    });
+  }
+
   async update(id: string, body: Record<string, unknown>) {
     await this.getById(id);
     const data: Record<string, unknown> = {};

@@ -38,6 +38,11 @@ export class AdminArticlesController {
     return this.articles.generate(body?.topic ?? "", site);
   }
 
+  @Post("create")
+  create(@Body() body: { title?: string }, @Query("site") site?: string) {
+    return this.articles.createManual(body?.title ?? "", site);
+  }
+
   @Get(":id")
   get(@Param("id") id: string) {
     return this.articles.getById(id);

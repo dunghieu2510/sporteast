@@ -37,6 +37,7 @@ function Manager() {
   const [suggestions, setSuggestions] = useState<ArticleTopicSuggestion[] | null>(null);
   const [suggesting, setSuggesting] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [creating, setCreating] = useState(false);
 
   const load = useCallback(
     async (selectId?: string) => {
@@ -92,6 +93,26 @@ function Manager() {
     }
   };
 
+  const createManual = async () => {
+    if (!topic.trim()) return;
+    setCreating(true);
+    setMsg(null);
+    try {
+      const article = await adminFetch<ArticleContent>(`/articles/create?site=${site}`, {
+        method: "POST",
+        body: JSON.stringify({ title: topic }),
+      });
+      await load(article.id);
+      setTopic("");
+      setSuggestions(null);
+      setMsg({ ok: true, text: "Draft created — write it below." });
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message });
+    } finally {
+      setCreating(false);
+    }
+  };
+
   if (!loaded) return <p className="text-muted">Loading…</p>;
 
   return (
@@ -119,22 +140,29 @@ function Manager() {
           <textarea
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
-            placeholder="Enter a topic to research and write about…"
+            placeholder="Enter a topic to research and write about, or a title to write by hand…"
             rows={3}
             className={inputCls}
           />
           <button
             onClick={generate}
-            disabled={generating || !topic.trim()}
+            disabled={generating || creating || !topic.trim()}
             className="w-full bg-neon px-3 py-2 text-xs font-bold text-night-950 hover:brightness-110 disabled:opacity-50"
           >
             {generating ? "Researching & writing…" : "✨ Research & Generate"}
+          </button>
+          <button
+            onClick={createManual}
+            disabled={generating || creating || !topic.trim()}
+            className="pixel-btn w-full px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
+          >
+            {creating ? "Creating…" : "📝 Write by hand"}
           </button>
         </div>
 
         <div className="glass h-fit p-4">
           <h2 className="mb-3 font-display font-bold text-white">Articles</h2>
-          {items.length === 0 && <p className="text-xs text-muted">No articles yet — generate one above.</p>}
+          {items.length === 0 && <p className="text-xs text-muted">No articles yet — create one above.</p>}
           <div className="flex flex-col gap-3">
             {items.map((a) => (
               <button
