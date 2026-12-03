@@ -3,6 +3,11 @@ import { isValidSite } from "@arena/types";
 import { PrismaService } from "../prisma/prisma.service";
 import { ArticleGeneratorService } from "./article-generator.service";
 
+/** Article.title is a plain VARCHAR(191) column — Prisma throws an unhandled P2000 (500) on
+ * insert if it overflows, so always clamp before it reaches the DB. */
+const TITLE_MAX = 191;
+const clampTitle = (s: string) => (s.length > TITLE_MAX ? `${s.slice(0, TITLE_MAX - 1)}…` : s);
+
 const slugify = (s: string) =>
   s
     .toLowerCase()
@@ -53,8 +58,9 @@ export class ArticlesService {
     const s = siteOf(site);
     if (!topic?.trim()) throw new BadRequestException(`"topic" is required`);
     const { draft, coverImage } = await this.generator.generateDraft(topic.trim(), s);
+    const title = clampTitle(draft.title);
 
-    const baseSlug = slugify(draft.title) || slugify(topic.trim()) || "article";
+    const baseSlug = slugify(title) || slugify(topic.trim()) || "article";
     let slug = baseSlug;
     for (let i = 2; await this.prisma.article.findUnique({ where: { site_slug: { site: s, slug } } }); i++) {
       slug = `${baseSlug}-${i}`;
@@ -64,7 +70,7 @@ export class ArticlesService {
       data: {
         site: s,
         slug,
-        title: draft.title,
+        title,
         excerpt: draft.excerpt,
         content: draft.content,
         coverImage,
@@ -83,16 +89,18 @@ export class ArticlesService {
   /** Blank draft for writing by hand — no AI call. */
   async createManual(title: string, site?: string) {
     const s = siteOf(site);
-    if (!title?.trim()) throw new BadRequestException(`"title" is required`);
+    const trimmed = title?.trim() ?? "";
+    if (!trimmed) throw new BadRequestException(`"title" is required`);
+    if (trimmed.length > TITLE_MAX) throw new BadRequestException(`"title" must be at most ${TITLE_MAX} characters`);
 
-    const baseSlug = slugify(title.trim()) || "article";
+    const baseSlug = slugify(trimmed) || "article";
     let slug = baseSlug;
     for (let i = 2; await this.prisma.article.findUnique({ where: { site_slug: { site: s, slug } } }); i++) {
       slug = `${baseSlug}-${i}`;
     }
 
     return this.prisma.article.create({
-      data: { site: s, slug, title: title.trim(), content: "", sourceTopic: "(manual)", status: "DRAFT" },
+      data: { site: s, slug, title: trimmed, content: "", sourceTopic: "(manual)", status: "DRAFT" },
     });
   }
 
@@ -101,6 +109,9 @@ export class ArticlesService {
     const data: Record<string, unknown> = {};
     for (const key of ["title", "excerpt", "content", "coverImage", "metaTitle", "metaDescription"] as const) {
       if (typeof body[key] === "string") data[key] = body[key];
+    }
+    if (typeof data.title === "string" && data.title.length > TITLE_MAX) {
+      throw new BadRequestException(`"title" must be at most ${TITLE_MAX} characters`);
     }
     if (typeof body.schemaJson === "string") {
       const trimmed = body.schemaJson.trim();
