@@ -172,6 +172,8 @@ export interface ArticleContent {
   coverImage: string | null;
   metaTitle: string | null;
   metaDescription: string | null;
+  /** Raw JSON-LD overriding the auto-generated BlogPosting schema, if set. */
+  schemaJson: string | null;
   status: ArticleStatus;
   sourceTopic: string;
   publishedAt: string | null;

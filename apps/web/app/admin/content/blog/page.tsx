@@ -204,6 +204,7 @@ function Editor({ article, onSaved, onDeleted }: { article: ArticleContent; onSa
     content: article.content,
     metaTitle: article.metaTitle ?? "",
     metaDescription: article.metaDescription ?? "",
+    schemaJson: article.schemaJson ?? "",
   });
   const [sites, setSites] = useState<string[]>([article.site]);
   const [busy, setBusy] = useState(false);
@@ -270,6 +271,15 @@ function Editor({ article, onSaved, onDeleted }: { article: ArticleContent; onSa
         </Field>
         <Field label="Meta description">
           <textarea rows={2} value={form.metaDescription} onChange={(e) => set("metaDescription", e.target.value)} className={inputCls} />
+        </Field>
+        <Field label="Schema markup (JSON-LD)" hint="Optional — overrides the auto-generated BlogPosting schema. Leave empty to keep the default. Must be valid JSON.">
+          <textarea
+            rows={6}
+            value={form.schemaJson}
+            onChange={(e) => set("schemaJson", e.target.value)}
+            placeholder='{"@context": "https://schema.org", "@type": "FAQPage", ...}'
+            className={`${inputCls} font-mono text-xs`}
+          />
         </Field>
       </div>
 

@@ -102,6 +102,17 @@ export class ArticlesService {
     for (const key of ["title", "excerpt", "content", "coverImage", "metaTitle", "metaDescription"] as const) {
       if (typeof body[key] === "string") data[key] = body[key];
     }
+    if (typeof body.schemaJson === "string") {
+      const trimmed = body.schemaJson.trim();
+      if (trimmed) {
+        try {
+          JSON.parse(trimmed);
+        } catch {
+          throw new BadRequestException(`"schemaJson" must be valid JSON`);
+        }
+      }
+      data.schemaJson = trimmed || null;
+    }
     return this.prisma.article.update({ where: { id }, data });
   }
 
@@ -133,6 +144,7 @@ export class ArticlesService {
             coverImage: source.coverImage,
             metaTitle: source.metaTitle,
             metaDescription: source.metaDescription,
+            schemaJson: source.schemaJson,
             sourceTopic: source.sourceTopic,
             status: "PUBLISHED",
             publishedAt: now,

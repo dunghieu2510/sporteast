@@ -39,9 +39,19 @@ export default async function ArticlePage({ params }: Props) {
   const [{ data: article }, { locale }] = await Promise.all([getArticle(slug), getDictionary()]);
   if (!article) notFound();
 
+  // Admin-supplied JSON-LD overrides the auto-generated BlogPosting schema, if set and valid.
+  let schema: unknown = articleJsonLd(article);
+  if (article.schemaJson) {
+    try {
+      schema = JSON.parse(article.schemaJson);
+    } catch {
+      // Fall back to the auto-generated schema — already validated on save, but DB data can drift.
+    }
+  }
+
   return (
     <div className="flex flex-col gap-6">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(articleJsonLd(article)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(schema) }} />
 
       <Breadcrumbs
         items={[

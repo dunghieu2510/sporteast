@@ -70,6 +70,17 @@ enum DmcaStatus {
   REJECTED
 }
 
+enum BacklinkType {
+  DOFOLLOW
+  NOFOLLOW
+}
+
+enum BacklinkStatus {
+  ACTIVE
+  BROKEN
+  LOST
+}
+
 // ───────────── Nội dung quản trị ─────────────
 
 /// Cấu hình toàn site, chỉ có một bản ghi (id = "default").
@@ -130,6 +141,8 @@ model Article {
   coverImage      String?
   metaTitle       String?
   metaDescription String?       @db.Text
+  /// JSON-LD tự nhập để ghi đè schema BlogPosting tự sinh — ví dụ muốn đổi thành FAQPage/HowTo.
+  schemaJson      String?       @db.LongText
   status          ArticleStatus @default(DRAFT)
   /// Chủ đề admin đã nhập hoặc chọn từ gợi ý — giữ lại để tránh gợi ý trùng sau này.
   sourceTopic     String        @db.Text
@@ -167,6 +180,33 @@ model Page {
   updatedAt       DateTime @updatedAt
 
   @@unique([site, slug])
+}
+
+/// Backlink từ site khác trỏ về trang mình — theo dõi thủ công cho SEO (ai đặt link, link còn sống không).
+model Backlink {
+  id            String         @id @default(cuid())
+  /// Site được trỏ tới — xem SITES trong @arena/types
+  site          String         @default("methstreams")
+  /// URL trang đặt link (nguồn)
+  sourceUrl     String         @db.Text
+  /// Domain của sourceUrl, tách riêng để lọc/group nhanh
+  sourceDomain  String
+  /// URL trên site mình được link tới
+  targetUrl     String         @db.Text
+  anchorText    String?        @db.Text
+  type          BacklinkType   @default(DOFOLLOW)
+  status        BacklinkStatus @default(ACTIVE)
+  /// Domain Authority/Rating của nguồn, nếu có (0-100)
+  domainRating  Int?
+  notes         String?        @db.Text
+  discoveredAt  DateTime       @default(now())
+  lastCheckedAt DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@unique([site, sourceUrl(length: 255), targetUrl(length: 255)])
+  @@index([site, status])
+  @@index([site, sourceDomain])
 }
 
 // ───────────── Người dùng ─────────────
