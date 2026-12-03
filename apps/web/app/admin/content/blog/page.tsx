@@ -252,9 +252,12 @@ function Editor({ article, onSaved, onDeleted }: { article: ArticleContent; onSa
 
   const publish = () =>
     run(async () => {
+      // Publish only flips status on whatever's already saved — save the current form first so
+      // unsaved edits are never silently discarded (and lost for good on a "Write by hand" draft).
+      await adminFetch<ArticleContent>(`/articles/${article.id}`, { method: "PUT", body: JSON.stringify(form) });
       await adminFetch(`/articles/${article.id}/publish`, { method: "POST", body: JSON.stringify({ sites }) });
       onSaved(article);
-      setMsg({ ok: true, text: `Published to ${sites.length} site(s).` });
+      setMsg({ ok: true, text: `Saved and published to ${sites.length} site(s).` });
     });
 
   const remove = () =>
