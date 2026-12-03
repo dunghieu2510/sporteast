@@ -249,6 +249,10 @@ function Editor({ article, onSaved, onDeleted }: { article: ArticleContent; onSa
 
   return (
     <div className="glass space-y-6 p-6 sm:p-8">
+      <p className={`text-xs font-bold ${article.status === "PUBLISHED" ? "text-neon" : "text-muted"}`}>
+        {article.status === "PUBLISHED" ? "🟢 Published — edits below go live as soon as you save." : "📝 Draft — not visible on the site until you publish."}
+      </p>
+
       {article.coverImage && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={article.coverImage} alt="" className="aspect-[16/9] w-full border-2 border-pixel-ink object-cover" />
@@ -294,7 +298,7 @@ function Editor({ article, onSaved, onDeleted }: { article: ArticleContent; onSa
 
       <div className="flex flex-wrap items-center gap-4 border-t-2 border-white/10 pt-6">
         <button onClick={save} disabled={busy} className="pixel-btn px-6 py-2.5 font-bold text-white disabled:opacity-50">
-          Save draft
+          {article.status === "PUBLISHED" ? "Save changes" : "Save draft"}
         </button>
         <button onClick={publish} disabled={busy || !sites.length} className="bg-neon px-6 py-2.5 font-bold text-night-950 hover:brightness-110 disabled:opacity-50">
           Publish
