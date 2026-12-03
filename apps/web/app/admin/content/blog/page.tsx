@@ -28,6 +28,7 @@ export default function AdminBlog() {
 function Manager() {
   const { site } = useSite();
   const [items, setItems] = useState<ArticleContent[]>([]);
+  const [tab, setTab] = useState<"DRAFT" | "PUBLISHED">("DRAFT");
   const [selected, setSelected] = useState<ArticleContent | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -43,7 +44,9 @@ function Manager() {
     async (selectId?: string) => {
       const list = await adminFetch<ArticleContent[]>(`/articles?site=${site}`);
       setItems(list);
-      setSelected(list.find((a) => a.id === selectId) ?? null);
+      const found = list.find((a) => a.id === selectId);
+      setSelected(found ?? null);
+      if (found) setTab(found.status);
     },
     [site],
   );
@@ -162,20 +165,34 @@ function Manager() {
 
         <div className="glass h-fit p-4">
           <h2 className="mb-3 font-display font-bold text-white">Articles</h2>
-          {items.length === 0 && <p className="text-xs text-muted">No articles yet — create one above.</p>}
-          <div className="flex flex-col gap-3">
-            {items.map((a) => (
+          <div className="mb-3 flex gap-2">
+            {(["DRAFT", "PUBLISHED"] as const).map((t) => (
               <button
-                key={a.id}
-                onClick={() => setSelected(a)}
-                className={`flex items-center gap-2 px-4 py-2.5 text-left text-sm font-semibold ${
-                  selected?.id === a.id ? "bg-neon text-night-950" : "pixel-btn text-white"
-                }`}
+                key={t}
+                onClick={() => setTab(t)}
+                className={`flex-1 px-3 py-1.5 text-xs font-bold ${tab === t ? "bg-neon text-night-950" : "pixel-btn text-white"}`}
               >
-                <span className="flex-1 truncate">{a.title}</span>
-                <span className="text-[10px] uppercase opacity-70">{a.status === "DRAFT" ? "draft" : "live"}</span>
+                {t === "DRAFT" ? "Draft" : "Published"} ({items.filter((a) => a.status === t).length})
               </button>
             ))}
+          </div>
+          {items.filter((a) => a.status === tab).length === 0 && (
+            <p className="text-xs text-muted">{tab === "DRAFT" ? "No drafts — create one above." : "Nothing published yet."}</p>
+          )}
+          <div className="flex flex-col gap-3">
+            {items
+              .filter((a) => a.status === tab)
+              .map((a) => (
+                <button
+                  key={a.id}
+                  onClick={() => setSelected(a)}
+                  className={`px-4 py-2.5 text-left text-sm font-semibold ${
+                    selected?.id === a.id ? "bg-neon text-night-950" : "pixel-btn text-white"
+                  }`}
+                >
+                  <span className="block truncate">{a.title}</span>
+                </button>
+              ))}
           </div>
         </div>
       </div>
