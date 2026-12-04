@@ -1,11 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { SITES, type ArticleContent, type ArticleTopicSuggestion } from "@arena/types";
-import { adminFetch } from "@/lib/admin-api";
+import { adminFetch, uploadArticleImage } from "@/lib/admin-api";
 import { AdminGate, Check, Field, inputCls, useSite } from "@/components/admin-ui";
 import { RichTextEditor } from "@/components/rich-text-editor";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+/** coverImage is stored relative ("/uploads/articles/x.png") — admin fetches skip the public
+ * API's absolute-URL rewrite, so prefix it here for the preview to actually load. */
+const coverSrc = (coverImage: string) => (coverImage.startsWith("/") ? `${API_URL}${coverImage}` : coverImage);
 
 export default function AdminBlog() {
   return (
@@ -219,17 +224,36 @@ function Editor({ article, onSaved, onDeleted }: { article: ArticleContent; onSa
     title: article.title,
     excerpt: article.excerpt ?? "",
     content: article.content,
+    coverImage: article.coverImage ?? "",
     metaTitle: article.metaTitle ?? "",
     metaDescription: article.metaDescription ?? "",
     schemaJson: article.schemaJson ?? "",
   });
   const [sites, setSites] = useState<string[]>([article.site]);
   const [busy, setBusy] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const coverInputRef = useRef<HTMLInputElement>(null);
 
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((f) => ({ ...f, [key]: value }));
   const toggleSite = (key: string) => setSites((s) => (s.includes(key) ? s.filter((x) => x !== key) : [...s, key]));
+
+  const onCoverFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploadingCover(true);
+    setMsg(null);
+    try {
+      const { url } = await uploadArticleImage(file);
+      set("coverImage", url);
+    } catch (err) {
+      setMsg({ ok: false, text: (err as Error).message });
+    } finally {
+      setUploadingCover(false);
+    }
+  };
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -273,10 +297,34 @@ function Editor({ article, onSaved, onDeleted }: { article: ArticleContent; onSa
         {article.status === "PUBLISHED" ? "🟢 Published — edits below go live as soon as you save." : "📝 Draft — not visible on the site until you publish."}
       </p>
 
-      {article.coverImage && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={article.coverImage} alt="" className="aspect-[16/9] w-full border-2 border-pixel-ink object-cover" />
-      )}
+      <Field label="Cover image">
+        {form.coverImage && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={coverSrc(form.coverImage)} alt="" className="mb-3 aspect-[16/9] w-full border-2 border-pixel-ink object-cover" />
+        )}
+        <input
+          ref={coverInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          onChange={onCoverFile}
+          className="hidden"
+        />
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={() => coverInputRef.current?.click()}
+            disabled={uploadingCover}
+            className="pixel-btn px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+          >
+            {uploadingCover ? "Uploading…" : form.coverImage ? "Replace image" : "📷 Upload image"}
+          </button>
+          {form.coverImage && (
+            <button type="button" onClick={() => set("coverImage", "")} className="pixel-btn px-4 py-2 text-xs font-bold text-live">
+              Remove
+            </button>
+          )}
+        </div>
+      </Field>
 
       <Field label="Title (H1)">
         <input value={form.title} onChange={(e) => set("title", e.target.value)} className={inputCls} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
@@ -9,6 +9,9 @@ import Image from "@tiptap/extension-image";
 import TextAlign from "@tiptap/extension-text-align";
 import sanitizeHtml from "sanitize-html";
 import { legacyToHtml, looksLikeHtml } from "@/components/rich-text";
+import { uploadArticleImage } from "@/lib/admin-api";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
 type Props = { value: string; onChange: (v: string) => void; rows?: number };
 
@@ -26,6 +29,8 @@ const proseCls =
 export function RichTextEditor({ value, onChange, rows = 14 }: Props) {
   const [mode, setMode] = useState<"visual" | "html">("visual");
   const [htmlDraft, setHtmlDraft] = useState(value);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const editor = useEditor({
     extensions: [
@@ -74,11 +79,21 @@ export function RichTextEditor({ value, onChange, rows = 14 }: Props) {
     }
   };
 
-  const image = () => {
-    if (!editor) return;
-    const url = window.prompt("Image URL (https://…)");
-    if (!url) return;
-    editor.chain().focus().setImage({ src: url }).run();
+  const image = () => fileInputRef.current?.click();
+
+  const onImageFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !editor) return;
+    setUploading(true);
+    try {
+      const { url } = await uploadArticleImage(file);
+      editor.chain().focus().setImage({ src: `${API_URL}${url}` }).run();
+    } catch (err) {
+      window.alert((err as Error).message);
+    } finally {
+      setUploading(false);
+    }
   };
 
   const buttons: { label: string; title: string; run: () => void; active?: boolean; disabled?: boolean }[] = editor
@@ -93,7 +108,7 @@ export function RichTextEditor({ value, onChange, rows = 14 }: Props) {
         { label: "1. List", title: "Numbered list", run: () => editor.chain().focus().toggleOrderedList().run(), active: editor.isActive("orderedList") },
         { label: "❝", title: "Quote", run: () => editor.chain().focus().toggleBlockquote().run(), active: editor.isActive("blockquote") },
         { label: "Link", title: "Insert link", run: link },
-        { label: "Img", title: "Insert image", run: image },
+        { label: uploading ? "Img…" : "Img", title: "Upload image", run: image, disabled: uploading },
         { label: "⟸", title: "Align left", run: () => editor.chain().focus().setTextAlign("left").run(), active: editor.isActive({ textAlign: "left" }) },
         { label: "⟺", title: "Align center", run: () => editor.chain().focus().setTextAlign("center").run(), active: editor.isActive({ textAlign: "center" }) },
         { label: "⟹", title: "Align right", run: () => editor.chain().focus().setTextAlign("right").run(), active: editor.isActive({ textAlign: "right" }) },
@@ -104,6 +119,7 @@ export function RichTextEditor({ value, onChange, rows = 14 }: Props) {
 
   return (
     <div>
+      <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={onImageFile} className="hidden" />
       <div className="mb-2 flex flex-wrap items-center gap-2">
         {buttons.map((b) => (
           <button

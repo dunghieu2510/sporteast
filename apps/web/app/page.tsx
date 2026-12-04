@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getLeagues, getMatches, getPage } from "@/lib/api";
+import { BlogPreview } from "@/components/blog-preview";
 import { GameList } from "@/components/game-list";
 import { HomeContent } from "@/components/home-content";
 import { MockNotice } from "@/components/mock-notice";
@@ -61,6 +62,7 @@ export default async function HomePage({ searchParams }: Props) {
           <LanguageSwitcher locale={locale} pathname="/" />
         </header>
         <GameList leagues={leagues.data ?? []} matches={matches.data ?? []} locale={locale} t={t} />
+        <BlogPreview />
         <HomeContent />
       </div>
     </>

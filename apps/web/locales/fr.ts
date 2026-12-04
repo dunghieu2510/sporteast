@@ -21,4 +21,6 @@ export default {
   footerLivestreams: "Diffusions en Direct",
   footerBlog: "Blog",
   footerRights: "Tous droits réservés. Contenu sportif à des fins éducatives et informatives.",
+  blogSectionTitle: "Derniers Articles du Blog",
+  viewAllArticles: "Voir tous les articles →",
 } satisfies Record<keyof typeof en, string>;

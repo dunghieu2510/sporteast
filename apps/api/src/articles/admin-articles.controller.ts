@@ -1,7 +1,11 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, Query, UseGuards } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Put, Query, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
+import { memoryStorage } from "multer";
 import { SessionGuard } from "../auth/session.guard";
 import { ArticlesService } from "./articles.service";
 import { AiSettingsService } from "./ai-settings.service";
+
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
 type Payload = Record<string, unknown>;
 
@@ -41,6 +45,13 @@ export class AdminArticlesController {
   @Post("create")
   create(@Body() body: { title?: string }, @Query("site") site?: string) {
     return this.articles.createManual(body?.title ?? "", site);
+  }
+
+  @Post("upload-image")
+  @UseInterceptors(FileInterceptor("file", { storage: memoryStorage(), limits: { fileSize: MAX_UPLOAD_BYTES } }))
+  uploadImage(@UploadedFile() file?: Express.Multer.File) {
+    if (!file) throw new BadRequestException(`"file" is required`);
+    return this.articles.saveUploadedImage(file);
   }
 
   @Get(":id")

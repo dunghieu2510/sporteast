@@ -39,6 +39,18 @@ export const adminFetch = <T = unknown>(path: string, init?: RequestInit) => cal
 /** Auth endpoints live under /api/auth. */
 export const authFetch = <T = unknown>(path: string, init?: RequestInit) => call<T>(`/auth${path}`, init);
 
+/** Multipart upload — bypasses call() so the browser sets its own multipart Content-Type/boundary. */
+export async function uploadArticleImage(file: File): Promise<{ url: string }> {
+  const body = new FormData();
+  body.append("file", file);
+  const res = await fetch(`${API}/admin/articles/upload-image`, { method: "POST", credentials: "include", body });
+  if (!res.ok) {
+    const json = await res.json().catch(() => ({}));
+    throw new AdminApiError(json.message ?? `Upload failed (${res.status})`, res.status);
+  }
+  return res.json();
+}
+
 export const getMe = () => authFetch<{ user: AdminUser }>("/me");
 export const login = (body: { username: string; password: string; totp?: string }) =>
   authFetch<{ user: AdminUser } | { needsTotp: true }>("/login", { method: "POST", body: JSON.stringify(body) });

@@ -19,4 +19,6 @@ export default {
   footerLivestreams: "Livestreams",
   footerBlog: "Blog",
   footerRights: "All rights reserved. Sports content for educational and informational purposes.",
+  blogSectionTitle: "Latest from the Blog",
+  viewAllArticles: "View all articles →",
 };

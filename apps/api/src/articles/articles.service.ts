@@ -1,4 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { mkdir, writeFile } from "fs/promises";
+import path from "path";
 import { isValidSite } from "@arena/types";
 import { PrismaService } from "../prisma/prisma.service";
 import { ArticleGeneratorService } from "./article-generator.service";
@@ -7,6 +9,14 @@ import { ArticleGeneratorService } from "./article-generator.service";
  * insert if it overflows, so always clamp before it reaches the DB. */
 const TITLE_MAX = 191;
 const clampTitle = (s: string) => (s.length > TITLE_MAX ? `${s.slice(0, TITLE_MAX - 1)}…` : s);
+
+const UPLOADS_DIR = path.join(process.cwd(), "uploads", "articles");
+const EXT_BY_MIME: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
 
 const slugify = (s: string) =>
   s
@@ -102,6 +112,18 @@ export class ArticlesService {
     return this.prisma.article.create({
       data: { site: s, slug, title: trimmed, content: "", sourceTopic: "(manual)", status: "DRAFT" },
     });
+  }
+
+  /** Admin-uploaded cover/content image — saved alongside the AI-generated ones, same naming scheme. */
+  async saveUploadedImage(file?: { buffer: Buffer; mimetype: string }) {
+    if (!file) throw new BadRequestException(`"file" is required`);
+    const ext = EXT_BY_MIME[file.mimetype];
+    if (!ext) throw new BadRequestException("Only PNG, JPEG, WEBP or GIF images are allowed");
+
+    await mkdir(UPLOADS_DIR, { recursive: true });
+    const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    await writeFile(path.join(UPLOADS_DIR, filename), file.buffer);
+    return { url: `/uploads/articles/${filename}` };
   }
 
   async update(id: string, body: Record<string, unknown>) {
