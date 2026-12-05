@@ -5,15 +5,15 @@ import { PrismaService } from "../prisma/prisma.service";
 
 const IFRAMELY_API = "https://iframely.lol/api/schedule";
 
-/** iframely category name → our league slug. */
-const CATEGORY_TO_SLUG: Record<string, string> = { nba: "nba-streams", nfl: "nfl", nhl: "nhl", cfb: "ncaaf" };
+/** iframely category name → our league slug. NCAAF's "Main" now comes from flyembed.sbs instead
+ * (see FlyembedService), so it's dropped here. */
+const CATEGORY_TO_SLUG: Record<string, string> = { nba: "nba-streams", nfl: "nfl", nhl: "nhl" };
 
 /** Label per league: continues the existing trend48/taifood numbering (NBA already has
- * Main/Link 1/Link 2/Link 4), or "Main" for a league that has no other source yet (NCAAF). */
-const LABEL: Record<string, string> = { "nba-streams": "Link 5", nhl: "Link 3", nfl: "Link 3", ncaaf: "Main" };
-/** Sort after all existing sources so NBA/NHL/NFL's default stream stays unchanged; NCAAF has
- * nothing else, so it's first regardless. */
-const SORT_ORDER: Record<string, number> = { "nba-streams": 10, nhl: 10, nfl: 10, ncaaf: 0 };
+ * Main/Link 1/Link 2/Link 4). */
+const LABEL: Record<string, string> = { "nba-streams": "Link 5", nhl: "Link 3", nfl: "Link 3" };
+/** Sort after all existing sources so NBA/NHL/NFL's default stream stays unchanged. */
+const SORT_ORDER: Record<string, number> = { "nba-streams": 10, nhl: 10, nfl: 10 };
 
 interface IframelyMatch {
   match_id: string;
@@ -27,7 +27,7 @@ interface IframelyCategory {
 }
 
 /**
- * Auto-attaches an iframely.lol stream embed to each NBA/NHL/NFL/NCAAF match. iframely's
+ * Auto-attaches an iframely.lol stream embed to each NBA/NHL/NFL match. iframely's
  * match_id is "espn-<espn event id>" — the exact same ESPN event id our own ESPN sync stores in
  * Match.externalId ("espn:<league-slug>:<id>") — so matching is an exact id lookup, not a
  * team-name guess.
@@ -65,7 +65,7 @@ export class IframelyService {
     }
   }
 
-  /** Match.externalId ("espn:<slug>:<espnId>") → iframeUrl, for nba/nfl/nhl/cfb only. */
+  /** Match.externalId ("espn:<slug>:<espnId>") → iframeUrl, for nba/nfl/nhl only. */
   private async fetchLinks(): Promise<Map<string, string>> {
     try {
       const res = await fetch(IFRAMELY_API, { signal: AbortSignal.timeout(10_000) });

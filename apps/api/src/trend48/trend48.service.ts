@@ -10,12 +10,10 @@ const MAIN = { title: "Main", suffix: "", sortOrder: 0 };
 const LINK_1 = { title: "Link 1", suffix: "?source=admin&stream=1", sortOrder: 1 };
 const LINK_2 = { title: "Link 2", suffix: "?source=admin&stream=2", sortOrder: 2 };
 
-/** Which of trend48's sources to attach per league. NHL gets the full set. NCAAF already has a
- * "Main" embed from iframely.lol, and NBA/NFL now get their "Main" from topstreamer.site instead
- * (trend48's own "Main" shows a fake "needs permission" error when iframed) — so all three only
- * get Link 2 here. */
+/** Which of trend48's sources to attach per league. NBA/NHL/NFL/NCAAF's "Main" now comes from
+ * flyembed.sbs instead (see FlyembedService) — so every league here only gets the secondary links. */
 const LEAGUE_SOURCES: Record<string, { title: string; suffix: string; sortOrder: number }[]> = {
-  nhl: [MAIN, LINK_1, LINK_2],
+  nhl: [LINK_1, LINK_2],
   "nba-streams": [LINK_2],
   nfl: [LINK_2],
   ncaaf: [LINK_2],

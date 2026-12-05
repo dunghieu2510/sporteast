@@ -15,8 +15,8 @@ import { DiscordModule } from "./discord/discord.module";
 import { Trend48Module } from "./trend48/trend48.module";
 import { IframelyModule } from "./iframely/iframely.module";
 import { ArticlesModule } from "./articles/articles.module";
-import { TopstreamerModule } from "./topstreamer/topstreamer.module";
 import { EspnMmaModule } from "./espn-mma/espn-mma.module";
+import { FlyembedModule } from "./flyembed/flyembed.module";
 
 @Module({
   imports: [
@@ -36,8 +36,8 @@ import { EspnMmaModule } from "./espn-mma/espn-mma.module";
     Trend48Module,
     IframelyModule,
     ArticlesModule,
-    TopstreamerModule,
     EspnMmaModule,
+    FlyembedModule,
   ],
 })
 export class AppModule {}
