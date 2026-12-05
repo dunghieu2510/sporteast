@@ -13,4 +13,11 @@ export class AdminDiscordController {
     await this.discord.postDailySchedule();
     return { ok: true };
   }
+
+  /** One-time cleanup of every past bot message in every configured channel. */
+  @Post("purge-bot-messages")
+  async purgeBotMessages() {
+    await this.discord.purgeAllBotMessages();
+    return { ok: true };
+  }
 }

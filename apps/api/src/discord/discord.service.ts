@@ -50,6 +50,47 @@ export class DiscordService {
     }
   }
 
+  /** One-time backlog cleanup — deletes every past bot message in every configured channel,
+   * regardless of age (cleanupOldMessages only looks at the most recent 50). */
+  async purgeAllBotMessages(): Promise<void> {
+    if (!this.token) {
+      this.logger.warn("DISCORD_BOT_TOKEN not set — skipping purge");
+      return;
+    }
+    for (const site of SITES) {
+      const channelId = process.env[CHANNEL_ENV[site.key]];
+      if (channelId) await this.purgeChannel(channelId);
+    }
+  }
+
+  private async purgeChannel(channelId: string): Promise<void> {
+    const botUserId = await this.getBotUserId();
+    if (!botUserId) return;
+    let before: string | undefined;
+    let deleted = 0;
+    for (;;) {
+      let page: { id: string; author: { id: string } }[];
+      try {
+        const qs = before ? `limit=100&before=${before}` : "limit=100";
+        const res = await fetch(`${API}/channels/${channelId}/messages?${qs}`, {
+          headers: { Authorization: `Bot ${this.token}` },
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        page = await res.json();
+      } catch (err: any) {
+        this.logger.warn(`Purge: listing channel ${channelId} failed: ${err?.message ?? err}`);
+        return;
+      }
+      if (!page.length) break;
+      for (const m of page) {
+        if (m.author.id === botUserId && (await this.deleteMessage(channelId, m.id))) deleted++;
+      }
+      before = page[page.length - 1].id;
+    }
+    if (deleted) this.logger.log(`Purged ${deleted} old bot message(s) from channel ${channelId}`);
+  }
+
   private async getBotUserId(): Promise<string | null> {
     if (this.botUserId) return this.botUserId;
     try {
@@ -82,16 +123,24 @@ export class DiscordService {
       const stale = messages.filter(
         (m) => m.author.id === botUserId && now - new Date(m.timestamp).getTime() > MESSAGE_TTL_MS,
       );
-      for (const m of stale) {
-        const del = await fetch(`${API}/channels/${channelId}/messages/${m.id}`, {
-          method: "DELETE",
-          headers: { Authorization: `Bot ${this.token}` },
-          signal: AbortSignal.timeout(10_000),
-        });
-        if (!del.ok) this.logger.warn(`Delete message ${m.id} in channel ${channelId} failed: HTTP ${del.status}`);
-      }
+      for (const m of stale) await this.deleteMessage(channelId, m.id);
     } catch (err: any) {
       this.logger.warn(`Cleanup for channel ${channelId} failed: ${err?.message ?? err}`);
+    }
+  }
+
+  private async deleteMessage(channelId: string, messageId: string): Promise<boolean> {
+    try {
+      const res = await fetch(`${API}/channels/${channelId}/messages/${messageId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bot ${this.token}` },
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!res.ok) this.logger.warn(`Delete message ${messageId} in channel ${channelId} failed: HTTP ${res.status}`);
+      return res.ok;
+    } catch (err: any) {
+      this.logger.warn(`Delete message ${messageId} in channel ${channelId} failed: ${err?.message ?? err}`);
+      return false;
     }
   }
 
