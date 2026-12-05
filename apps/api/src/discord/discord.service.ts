@@ -129,19 +129,31 @@ export class DiscordService {
     }
   }
 
+  /** Retries on 429 using Discord's own told wait time — deleting a backlog one message at a
+   * time routinely outruns the per-channel delete rate limit. */
   private async deleteMessage(channelId: string, messageId: string): Promise<boolean> {
-    try {
-      const res = await fetch(`${API}/channels/${channelId}/messages/${messageId}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bot ${this.token}` },
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (!res.ok) this.logger.warn(`Delete message ${messageId} in channel ${channelId} failed: HTTP ${res.status}`);
-      return res.ok;
-    } catch (err: any) {
-      this.logger.warn(`Delete message ${messageId} in channel ${channelId} failed: ${err?.message ?? err}`);
-      return false;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      try {
+        const res = await fetch(`${API}/channels/${channelId}/messages/${messageId}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bot ${this.token}` },
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (res.ok) return true;
+        if (res.status === 429) {
+          const body = await res.json().catch(() => ({}) as { retry_after?: number });
+          await new Promise((r) => setTimeout(r, Math.ceil((body.retry_after ?? 1) * 1000)));
+          continue;
+        }
+        this.logger.warn(`Delete message ${messageId} in channel ${channelId} failed: HTTP ${res.status}`);
+        return false;
+      } catch (err: any) {
+        this.logger.warn(`Delete message ${messageId} in channel ${channelId} failed: ${err?.message ?? err}`);
+        return false;
+      }
     }
+    this.logger.warn(`Delete message ${messageId} in channel ${channelId} failed: still rate-limited after retries`);
+    return false;
   }
 
   private async upcomingMatches(): Promise<MatchSummary[]> {
