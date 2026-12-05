@@ -17,6 +17,7 @@ import { IframelyModule } from "./iframely/iframely.module";
 import { ArticlesModule } from "./articles/articles.module";
 import { EspnMmaModule } from "./espn-mma/espn-mma.module";
 import { FlyembedModule } from "./flyembed/flyembed.module";
+import { StreamcenterModule } from "./streamcenter/streamcenter.module";
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { FlyembedModule } from "./flyembed/flyembed.module";
     ArticlesModule,
     EspnMmaModule,
     FlyembedModule,
+    StreamcenterModule,
   ],
 })
 export class AppModule {}
