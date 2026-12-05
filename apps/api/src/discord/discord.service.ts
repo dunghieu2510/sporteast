@@ -8,6 +8,7 @@ const API = "https://discord.com/api/v10";
 const TZ = "Asia/Ho_Chi_Minh";
 const LEAGUES = ["nba-streams", "nhl", "nfl"];
 const WINDOW_MS = 24 * 3_600_000;
+const MESSAGE_TTL_MS = 24 * 3_600_000;
 
 const CHANNEL_ENV: Record<string, string> = {
   methstreams: "DISCORD_CHANNEL_METHSTREAMS",
@@ -20,10 +21,13 @@ const timeFmt = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit"
 /**
  * Posts the day's NBA/NHL/NFL schedule to each site's Discord channel, once a day, via a Discord bot.
  * Config: DISCORD_BOT_TOKEN + one DISCORD_CHANNEL_<SITE> per site; a site with no channel id is skipped.
+ * Before each day's post, deletes yesterday's bot message(s) in that channel — there's exactly one
+ * post a day, so "delete after 1 day" and "delete right before tomorrow's post" land at the same time.
  */
 @Injectable()
 export class DiscordService {
   private readonly logger = new Logger(DiscordService.name);
+  private botUserId: string | null = null;
 
   constructor(private readonly matches: MatchesService) {}
 
@@ -41,7 +45,53 @@ export class DiscordService {
     for (const site of SITES) {
       const channelId = process.env[CHANNEL_ENV[site.key]];
       if (!channelId) continue;
+      await this.cleanupOldMessages(channelId);
       await this.post(channelId, this.buildEmbed(site, upcoming));
+    }
+  }
+
+  private async getBotUserId(): Promise<string | null> {
+    if (this.botUserId) return this.botUserId;
+    try {
+      const res = await fetch(`${API}/users/@me`, {
+        headers: { Authorization: `Bot ${this.token}` },
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      this.botUserId = ((await res.json()) as { id: string }).id;
+      return this.botUserId;
+    } catch (err: any) {
+      this.logger.warn(`Could not resolve bot user id: ${err?.message ?? err}`);
+      return null;
+    }
+  }
+
+  /** Deletes the bot's own messages older than a day — reads the channel instead of tracking
+   * message ids ourselves, so it stays correct across API restarts. */
+  private async cleanupOldMessages(channelId: string): Promise<void> {
+    const botUserId = await this.getBotUserId();
+    if (!botUserId) return;
+    try {
+      const res = await fetch(`${API}/channels/${channelId}/messages?limit=50`, {
+        headers: { Authorization: `Bot ${this.token}` },
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const messages = (await res.json()) as { id: string; author: { id: string }; timestamp: string }[];
+      const now = Date.now();
+      const stale = messages.filter(
+        (m) => m.author.id === botUserId && now - new Date(m.timestamp).getTime() > MESSAGE_TTL_MS,
+      );
+      for (const m of stale) {
+        const del = await fetch(`${API}/channels/${channelId}/messages/${m.id}`, {
+          method: "DELETE",
+          headers: { Authorization: `Bot ${this.token}` },
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (!del.ok) this.logger.warn(`Delete message ${m.id} in channel ${channelId} failed: HTTP ${del.status}`);
+      }
+    } catch (err: any) {
+      this.logger.warn(`Cleanup for channel ${channelId} failed: ${err?.message ?? err}`);
     }
   }
 
