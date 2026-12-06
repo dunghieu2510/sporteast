@@ -8,7 +8,7 @@ import { AdminGate, Check, Field, inputCls, useSite } from "@/components/admin-u
 import { RichTextEditor } from "@/components/rich-text-editor";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
-/** coverImage is stored relative ("/uploads/articles/x.png") — admin fetches skip the public
+/** coverImage is stored relative ("/api/uploads/articles/x.png") — admin fetches skip the public
  * API's absolute-URL rewrite, so prefix it here for the preview to actually load. */
 const coverSrc = (coverImage: string) => (coverImage.startsWith("/") ? `${API_URL}${coverImage}` : coverImage);
 

@@ -224,6 +224,8 @@ Respond with ONLY a single JSON object, no markdown fences, no other text, shape
     await mkdir(UPLOADS_DIR, { recursive: true });
     const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.png`;
     await writeFile(path.join(UPLOADS_DIR, filename), Buffer.from(b64, "base64"));
-    return `/uploads/articles/${filename}`;
+    // NestFactory.create()'s global prefix ("api") applies to every controller, UploadsController
+    // included — the served route is /api/uploads/articles/:file, so the stored path must match.
+    return `/api/uploads/articles/${filename}`;
   }
 }

@@ -123,7 +123,9 @@ export class ArticlesService {
     await mkdir(UPLOADS_DIR, { recursive: true });
     const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
     await writeFile(path.join(UPLOADS_DIR, filename), file.buffer);
-    return { url: `/uploads/articles/${filename}` };
+    // Served route is /api/uploads/articles/:file — the global "api" prefix applies to every
+    // controller, UploadsController included.
+    return { url: `/api/uploads/articles/${filename}` };
   }
 
   async update(id: string, body: Record<string, unknown>) {
