@@ -95,7 +95,9 @@ export function MatchPreview({ match }: { match: MatchDetail }) {
     lastGameText,
   });
 
-  const categorySlug = league.sport.slug === "soccer" ? "soccer" : league.slug;
+  // Soccer and MMA/UFC share one category page per sport rather than per league
+  // (league.slug "ufc" has no /sport/ufc page — the real page is /sport/mma).
+  const categorySlug = ["soccer", "mma"].includes(league.sport.slug) ? league.sport.slug : league.slug;
 
   return (
     <section className="glass p-6 sm:p-8">

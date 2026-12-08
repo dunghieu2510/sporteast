@@ -1,17 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Script from "next/script";
-import {
-  effectiveStatus,
-  formatGameClock,
-  type MatchDetail,
-  type MatchEvent,
-  type MatchEventType,
-  type StreamSummary,
-} from "@arena/types";
+import { effectiveStatus, formatGameClock, type MatchDetail, type MatchEvent, type MatchEventType } from "@arena/types";
 import Link from "next/link";
 import { getMatch, getMatches } from "@/lib/api";
-import { formatKickoff, formatStartsIn, formatViewers } from "@/lib/format";
+import { formatKickoff, formatStartsIn } from "@/lib/format";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { LiveBadge } from "@/components/live-badge";
 import { MockNotice } from "@/components/mock-notice";
@@ -20,6 +13,7 @@ import { GameInformation, LastFiveGames, MatchPreview } from "@/components/match
 import { AutoRefresh } from "@/components/auto-refresh";
 import { AdcashAutoTag } from "@/components/adcash-autotag";
 import { EmbedPlayer } from "@/components/embed-player";
+import { StreamPlayer } from "@/components/stream-player";
 import {
   SITE_NAME,
   SITE_URL,
@@ -30,7 +24,8 @@ import {
   matchSeoTitle,
   matchUrl,
 } from "@/lib/seo";
-import { languageAlternates } from "@/lib/i18n";
+import { languageAlternates, localizedHref } from "@/lib/i18n";
+import { getLocale } from "@/lib/i18n-server";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -41,11 +36,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const title = matchSeoTitle(data);
   const description = matchSeoDescription(data);
+  const locale = await getLocale();
   return {
     title,
     description,
     keywords: matchSeoKeywords(data),
-    alternates: { canonical: matchUrl(data.slug), languages: languageAlternates(SITE_URL, `/match/${slug}`) },
+    alternates: {
+      canonical: `${SITE_URL}${localizedHref(locale, `/match/${data.slug}`)}`,
+      languages: languageAlternates(SITE_URL, `/match/${slug}`),
+    },
     openGraph: {
       type: "website",
       siteName: SITE_NAME,
@@ -74,13 +73,16 @@ export default async function MatchPage({ params }: Props) {
   // Status follows the clock: LIVE at start time, FINISHED 4h later.
   const match: MatchDetail = { ...fetched, embeds: fetched.embeds ?? [], status: effectiveStatus(fetched) };
   const live = match.status === "LIVE";
-  const categorySlug = match.league.sport.slug === "soccer" ? "soccer" : match.league.slug;
+  // Soccer and MMA/UFC share one category page per sport rather than per league
+  // (league.slug "ufc" has no /sport/ufc page — the real page is /sport/mma).
+  const sharedCategorySportSlugs = ["soccer", "mma"];
+  const categorySlugFor = (m: { league: { slug: string; sport: { slug: string } } }) =>
+    sharedCategorySportSlugs.includes(m.league.sport.slug) ? m.league.sport.slug : m.league.slug;
+  const categorySlug = categorySlugFor(match);
 
   // Sibling games in the same category, for internal linking / discovery.
   const { data: allMatches } = await getMatches({ status: ["SCHEDULED", "LIVE"] });
-  const related = (allMatches ?? [])
-    .filter((m) => m.slug !== match.slug && (m.league.sport.slug === "soccer" ? "soccer" : m.league.slug) === categorySlug)
-    .slice(0, 8);
+  const related = (allMatches ?? []).filter((m) => m.slug !== match.slug && categorySlugFor(m) === categorySlug).slice(0, 8);
   const stream = match.streams[0];
   // Theme động: màu 2 đội, hoặc màu giải khi không có đội (MMA)
   const homeColor = match.homeTeam?.primaryColor ?? match.league.color;
@@ -139,7 +141,7 @@ export default async function MatchPage({ params }: Props) {
             <p className="text-xl text-neon">{formatStartsIn(match.startTime)}</p>
           </div>
         ) : stream?.embedUrl && embedsReady ? (
-          <Player stream={stream} />
+          <StreamPlayer stream={stream} />
         ) : null}
         <Timeline events={match.events} match={match} />
         <LastFiveGames match={match} />
@@ -218,45 +220,6 @@ function CardHeader({ match }: { match: MatchDetail }) {
       <p className="font-display text-2xl font-bold sm:text-3xl">{match.title}</p>
       {match.status === "SCHEDULED" && <p className="mt-2 text-neon">{formatStartsIn(match.startTime)}</p>}
     </div>
-  );
-}
-
-function Player({ stream }: { stream?: StreamSummary }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-black">
-        {stream?.embedUrl ? (
-          <iframe
-            src={stream.embedUrl}
-            title={stream.title}
-            className="absolute inset-0 size-full"
-            allow="autoplay; fullscreen; picture-in-picture"
-            allowFullScreen
-          />
-        ) : (
-          <div className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-muted">
-            <div>
-              <div className="mb-2 text-4xl">▶</div>
-              {stream
-                ? "HLS player (hls.js / Vidstack) mounts here using the stream's playbackId."
-                : "No channel is broadcasting this game yet."}
-            </div>
-          </div>
-        )}
-      </div>
-      {stream && (
-        <div className="flex items-center justify-between gap-4 text-sm">
-          <div>
-            <p className="font-semibold">{stream.title}</p>
-            <p className="text-muted">
-              @{stream.channel.handle}
-              {stream.channel.isVerified && <span className="ml-1 text-neon">✔</span>}
-            </p>
-          </div>
-          <span className="tabular shrink-0 text-muted">👁 {formatViewers(stream.viewerPeak)}</span>
-        </div>
-      )}
-    </section>
   );
 }
 

@@ -7,8 +7,8 @@ import { MockNotice } from "@/components/mock-notice";
 import { ScoreboardStrip } from "@/components/scoreboard-strip";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import { etDate } from "@/lib/format";
-import { languageAlternates } from "@/lib/i18n";
-import { getDictionary } from "@/lib/i18n-server";
+import { languageAlternates, localizedHref } from "@/lib/i18n";
+import { getDictionary, getLocale } from "@/lib/i18n-server";
 import { LanguageSwitcher } from "@/components/language-switcher";
 
 const DEFAULT_TITLE = "Live Sports Schedules, Scores & Streams";
@@ -21,10 +21,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = homePage?.metaTitle ?? DEFAULT_TITLE;
   const description = homePage?.metaDescription ?? DEFAULT_HOME_DESC;
   const ogTitle = homePage?.metaTitle ?? `${SITE_NAME} · Live Sports Schedules & Scores`;
+  const locale = await getLocale();
   return {
     title,
     description,
-    alternates: { canonical: `${SITE_URL}/`, languages: languageAlternates(SITE_URL, "/") },
+    alternates: { canonical: `${SITE_URL}${localizedHref(locale, "/")}`, languages: languageAlternates(SITE_URL, "/") },
     openGraph: { type: "website", siteName: SITE_NAME, url: `${SITE_URL}/`, title: ogTitle, description },
     twitter: { card: "summary_large_image", title: ogTitle, description },
   };

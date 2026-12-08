@@ -4,7 +4,7 @@ import Image from "next/image";
 import { getArticle } from "@/lib/api";
 import { SITE_NAME, SITE_URL, articleJsonLd, articleUrl, jsonLdString } from "@/lib/seo";
 import { languageAlternates, localizedHref } from "@/lib/i18n";
-import { getDictionary } from "@/lib/i18n-server";
+import { getDictionary, getLocale } from "@/lib/i18n-server";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { RichText } from "@/components/rich-text";
 import { formatEtDate } from "@/lib/format";
@@ -18,10 +18,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const title = article.metaTitle ?? article.title;
   const description = article.metaDescription ?? article.excerpt ?? undefined;
+  const locale = await getLocale();
   return {
     title,
     description,
-    alternates: { canonical: articleUrl(slug), languages: languageAlternates(SITE_URL, `/blog/${slug}`) },
+    alternates: {
+      canonical: `${SITE_URL}${localizedHref(locale, `/blog/${slug}`)}`,
+      languages: languageAlternates(SITE_URL, `/blog/${slug}`),
+    },
     openGraph: {
       type: "article",
       siteName: SITE_NAME,

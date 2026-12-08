@@ -16,6 +16,7 @@ export function LeagueSelect({ leagues, selected }: { leagues: LeagueSummary[]; 
         qs.set("league", e.target.value);
         router.push(`?${qs.toString()}`);
       }}
+      aria-label="Choose a sport"
       className="pixel-tag shrink-0 bg-night-700 px-1.5 py-0.5 text-xs font-semibold text-white"
     >
       {leagues.map((l) => (

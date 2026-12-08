@@ -65,6 +65,7 @@ export function matchJsonLd(m: MatchDetail) {
     organizer: { "@type": "Organization", name: m.league.name },
     isAccessibleForFree: true,
     keywords: matchSeoKeywords(m).join(", "),
+    image: `${matchUrl(m.slug)}/opengraph-image`,
   };
 }
 
@@ -77,10 +78,13 @@ export function siteJsonLd() {
       "@type": "Organization",
       name: SITE_NAME,
       url: `${SITE_URL}/`,
-      logo: `${SITE_URL}/opengraph-image`,
+      description: `Watch free live NFL, NBA, NHL, MLB and MMA streams on ${SITE_NAME} — no sign-up, no subscription, just click and watch.`,
+      logo: organizationLogo(),
     },
   ];
 }
+
+const organizationLogo = () => ({ "@type": "ImageObject", url: `${SITE_URL}/opengraph-image`, width: 1200, height: 630 });
 
 /** Safe to embed in <script>: prevents "</script>" breakouts. */
 export const jsonLdString = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c");
@@ -98,7 +102,7 @@ export function articleJsonLd(a: { title: string; excerpt: string | null; coverI
     datePublished: a.publishedAt ?? a.updatedAt,
     dateModified: a.updatedAt,
     author: { "@type": "Organization", name: SITE_NAME },
-    publisher: { "@type": "Organization", name: SITE_NAME },
+    publisher: { "@type": "Organization", name: SITE_NAME, logo: organizationLogo() },
     mainEntityOfPage: { "@type": "WebPage", "@id": articleUrl(a.slug) },
   };
 }

@@ -4,17 +4,18 @@ import Image from "next/image";
 import { getArticles } from "@/lib/api";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import { languageAlternates, localizedHref } from "@/lib/i18n";
-import { getDictionary } from "@/lib/i18n-server";
+import { getDictionary, getLocale } from "@/lib/i18n-server";
 import { formatEtDate } from "@/lib/format";
 
 export async function generateMetadata(): Promise<Metadata> {
   // Just "Blog" here — the root layout's title template already appends "· SITE_NAME".
   const title = "Blog";
   const description = `News, guides and schedules from ${SITE_NAME}.`;
+  const locale = await getLocale();
   return {
     title,
     description,
-    alternates: { canonical: `${SITE_URL}/blog`, languages: languageAlternates(SITE_URL, "/blog") },
+    alternates: { canonical: `${SITE_URL}${localizedHref(locale, "/blog")}`, languages: languageAlternates(SITE_URL, "/blog") },
     openGraph: { type: "website", siteName: SITE_NAME, url: `${SITE_URL}/blog`, title: `${title} · ${SITE_NAME}`, description },
   };
 }

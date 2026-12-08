@@ -9,7 +9,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ScoreboardStrip } from "@/components/scoreboard-strip";
 import { etDate } from "@/lib/format";
 import { languageAlternates, localizedHref } from "@/lib/i18n";
-import { getDictionary } from "@/lib/i18n-server";
+import { getDictionary, getLocale } from "@/lib/i18n-server";
 import { LanguageSwitcher } from "@/components/language-switcher";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ date?: string }> };
@@ -21,10 +21,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = category.metaTitle ?? `${category.name} Schedule & Live Scores`;
   const description = category.metaDescription ?? category.description ?? undefined;
   const url = `/sport/${slug}`;
+  const locale = await getLocale();
   return {
     title,
     description,
-    alternates: { canonical: url, languages: languageAlternates(SITE_URL, `/sport/${slug}`) },
+    alternates: { canonical: localizedHref(locale, url), languages: languageAlternates(SITE_URL, `/sport/${slug}`) },
     openGraph: { type: "website", siteName: SITE_NAME, url, title: `${title} · ${SITE_NAME}`, description },
     twitter: { card: "summary_large_image", title: `${title} · ${SITE_NAME}`, description },
   };
@@ -78,24 +79,27 @@ export default async function SportPage({ params, searchParams }: Props) {
         <header className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             {category.icon && <span className="text-4xl">{category.icon}</span>}
-            <div>
-              <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
-                {category.heading ?? `${category.name} Schedule & Scores`}
-              </h1>
-              {category.description && <p className="mt-1 text-sm text-muted">{category.description}</p>}
-            </div>
+            <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+              {category.heading ?? `${category.name} Schedule & Scores`}
+            </h1>
           </div>
           <LanguageSwitcher locale={locale} pathname={`/sport/${slug}`} />
         </header>
 
         <GameList leagues={sportLeagues} matches={sportMatches} locale={locale} t={t} />
 
-        {category.content && (
+        {/* SEO copy moved below the game list — on mobile it was pushing the list below the fold. */}
+        {(category.description || category.content) && (
           <section className="space-y-4 py-12">
-            {category.contentTitle && (
-              <h2 className="font-display text-2xl font-bold text-white">{category.contentTitle}</h2>
+            {category.description && <p className="text-sm text-muted">{category.description}</p>}
+            {category.content && (
+              <>
+                {category.contentTitle && (
+                  <h2 className="font-display text-2xl font-bold text-white">{category.contentTitle}</h2>
+                )}
+                <RichText text={category.content} />
+              </>
             )}
-            <RichText text={category.content} />
           </section>
         )}
       </div>
