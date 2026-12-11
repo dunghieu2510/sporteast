@@ -78,14 +78,17 @@ export function siteJsonLd() {
       url: `${SITE_URL}/`,
       description: `Watch free live NFL, NBA, NHL, MLB and MMA streams on ${SITE_NAME} — no sign-up, no subscription, just click and watch.`,
       logo: organizationLogo(),
-      address: {
-        "@type": "PostalAddress",
-        streetAddress: "2818 Ersel Street",
-        addressLocality: "Plano",
-        addressRegion: "TX",
-        postalCode: "75024",
-        addressCountry: "US",
-      },
+      // Registered business address — methstreams only; the other two brands have none on file.
+      ...(SITE_KEY === "methstreams" && {
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: "2818 Ersel Street",
+          addressLocality: "Plano",
+          addressRegion: "TX",
+          postalCode: "75024",
+          addressCountry: "US",
+        },
+      }),
     },
   ];
 }
