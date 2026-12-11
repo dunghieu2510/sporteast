@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { Cron } from "@nestjs/schedule";
-import { MatchStatus } from "@arena/db";
+import { MatchStatus, Prisma } from "@arena/db";
+import type { MatchDetails } from "@arena/types";
 import { PrismaService } from "../prisma/prisma.service";
 import { IndexNowService } from "../indexnow/indexnow.service";
 
@@ -119,10 +120,30 @@ export class EspnMmaService {
     const status = this.cardStatus(ev);
     const venue = ev.competitions?.[0]?.venue;
     const venueName = venue ? [venue.fullName, venue.address?.city].filter(Boolean).join(", ") : null;
+    // Scoreboard already carries city/state for the venue — no separate /summary fetch needed here.
+    const details: MatchDetails | undefined = venue?.fullName
+      ? {
+          fetchedAt: new Date().toISOString(),
+          info: {
+            venue: { name: venue.fullName, city: venue.address?.city ?? null, state: venue.address?.state ?? null, image: null },
+            attendance: null,
+            officials: [],
+            broadcasts: [],
+          },
+          lastFive: { home: [], away: [] },
+        }
+      : undefined;
 
     const existing = await this.prisma.match.findUnique({ where: { externalId }, select: { slug: true } });
     const slug = existing?.slug ?? `${slugify(ev.name) || "ufc-card"}-${ev.id}`;
-    const data = { title: String(ev.name), leagueId, startTime, status, venue: venueName };
+    const data = {
+      title: String(ev.name),
+      leagueId,
+      startTime,
+      status,
+      venue: venueName,
+      ...(details && { details: details as unknown as Prisma.InputJsonValue }),
+    };
 
     if (existing) {
       await this.prisma.match.update({ where: { externalId }, data });
