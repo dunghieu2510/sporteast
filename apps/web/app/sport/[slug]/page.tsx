@@ -78,8 +78,10 @@ export default async function SportPage({ params, searchParams }: Props) {
 
         <header className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            {category.icon && <span className="text-4xl">{category.icon}</span>}
-            <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+            {category.icon && <span className="text-2xl sm:text-4xl">{category.icon}</span>}
+            {/* Smaller on mobile: the long marketing heading was wrapping to 5-6 lines at text-3xl,
+                pushing the game list below the fold. break-words also stops long league names overflowing. */}
+            <h1 className="font-display text-xl font-bold tracking-tight break-words sm:text-3xl md:text-4xl">
               {category.heading ?? `${category.name} Schedule & Scores`}
             </h1>
           </div>

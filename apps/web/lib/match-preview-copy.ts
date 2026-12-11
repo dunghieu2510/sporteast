@@ -39,7 +39,7 @@ function methstreamsVoice(f: PreviewFacts): PreviewCopy {
   paragraphs.push(
     `${away.name} ${verb} ${home.name} in ${match.league.name} action on ${day} at ${time}` +
       `${venue ? `, at ${venue}${place ? ` in ${place}` : ""}` : ""}. ` +
-      `Follow this page for ${match.title} live streams, the start time and full game information on ${SITE_NAME}, a free streameast alternative.`,
+      `Follow this page for ${match.title} live streams, the start time and full game information on ${SITE_NAME}, free with no sign-up required.`,
   );
 
   if (match.status === "FINISHED" && match.homeScore + match.awayScore > 0) {
@@ -77,15 +77,27 @@ function methstreamsVoice(f: PreviewFacts): PreviewCopy {
   };
 }
 
+/** Sport-specific "it starts" phrasing — football terms don't fit hockey, basketball, etc. */
+const START_PHRASE: Record<string, string> = {
+  nhl: "puck drop",
+  nba: "tip-off",
+  wnba: "tip-off",
+  mlb: "first pitch",
+  nfl: "kickoff",
+  ncaaf: "kickoff",
+  soccer: "kickoff",
+};
+const startPhrase = (sportSlug: string) => START_PHRASE[sportSlug] ?? "start time";
+
 function crackstreamsv2Voice(f: PreviewFacts): PreviewCopy {
   const { match, home, away, day, time, venue, place, homeForm, awayForm, lastGameText } = f;
   const verb = match.status === "FINISHED" ? "hosted" : match.status === "LIVE" ? "are hosting" : "host";
   const paragraphs: string[] = [];
 
   paragraphs.push(
-    `${home.name} ${verb} ${away.name} in a ${match.league.name} matchup on ${day}, kicking off at ${time}` +
+    `${home.name} ${verb} ${away.name} in a ${match.league.name} matchup on ${day}, with ${startPhrase(match.league.sport.slug)} at ${time}` +
       `${venue ? ` from ${venue}${place ? ` in ${place}` : ""}` : ""}. ` +
-      `Catch every minute of ${match.title} right here on ${SITE_NAME}, your streameast alternative built for fans who want more than just a scoreboard.`,
+      `Catch every minute of ${match.title} right here on ${SITE_NAME}, free with no sign-up required.`,
   );
 
   if (match.status === "FINISHED" && match.homeScore + match.awayScore > 0) {
@@ -119,7 +131,7 @@ function crackstreamsv2Voice(f: PreviewFacts): PreviewCopy {
     heading: `${match.title}: Matchup Breakdown & Live Stream Guide`,
     paragraphs,
     closingLead: `Save this page for the ${match.title} live stream and real-time score updates. Need more? The full`,
-    closingTail: ` has every kickoff for today.`,
+    closingTail: ` has today's full schedule.`,
   };
 }
 

@@ -10,11 +10,11 @@ type SeoMatch = Pick<MatchSummary, "title" | "league" | "startTime">;
 /** "<match> Live Streams" — same form for every game. */
 export const matchSeoTitle = (m: SeoMatch) => `${m.title} Live Streams`;
 
-/** Always contains: match name, league + "streams", and the keyword "streameast". */
+/** Always contains: match name, league + "streams", and the start time. */
 export function matchSeoDescription(m: SeoMatch) {
   return (
     `Watch ${m.title} live streams on ${SITE_NAME}. ` +
-    `${m.league.name} streams at ${formatKickoff(m.startTime)} — a free streameast alternative.`
+    `${m.league.name} streams at ${formatKickoff(m.startTime)} — free, no sign-up required.`
   );
 }
 
@@ -23,8 +23,6 @@ export const matchSeoKeywords = (m: SeoMatch) => [
   `${m.title} streams`,
   `${m.league.name} streams`,
   `${m.league.name} live streams`,
-  "streameast",
-  `streameast ${m.league.name}`,
 ];
 
 export const matchUrl = (slug: string) => `${SITE_URL}/match/${slug}`;

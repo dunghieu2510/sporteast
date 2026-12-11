@@ -12,7 +12,7 @@ import { getDictionary, getLocale } from "@/lib/i18n-server";
 import { LanguageSwitcher } from "@/components/language-switcher";
 
 const DEFAULT_TITLE = "Live Sports Schedules, Scores & Streams";
-const DEFAULT_HOME_DESC = `Today's NFL, NBA, NHL, MLB, MLS, WNBA and college football schedules with start times in US Eastern and live scores on ${SITE_NAME} — a free streameast alternative.`;
+const DEFAULT_HOME_DESC = `Today's NFL, NBA, NHL, MLB, MLS, WNBA and college football schedules with start times in US Eastern and live scores on ${SITE_NAME} — free, no sign-up required.`;
 const DEFAULT_LEAGUE = "nba-streams";
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
