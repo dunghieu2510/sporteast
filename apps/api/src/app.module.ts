@@ -18,6 +18,7 @@ import { ArticlesModule } from "./articles/articles.module";
 import { EspnMmaModule } from "./espn-mma/espn-mma.module";
 import { FlyembedModule } from "./flyembed/flyembed.module";
 import { StreamcenterModule } from "./streamcenter/streamcenter.module";
+import { TopstreamerModule } from "./topstreamer/topstreamer.module";
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { StreamcenterModule } from "./streamcenter/streamcenter.module";
     EspnMmaModule,
     FlyembedModule,
     StreamcenterModule,
+    TopstreamerModule,
   ],
 })
 export class AppModule {}
