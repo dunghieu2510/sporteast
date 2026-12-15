@@ -9,7 +9,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { LiveBadge } from "@/components/live-badge";
 import { MockNotice } from "@/components/mock-notice";
 import { TeamCrest } from "@/components/team-crest";
-import { GameInformation, LastFiveGames, MatchPreview } from "@/components/match-details";
+import { FightCard, GameInformation, LastFiveGames, MatchPreview } from "@/components/match-details";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { AdcashAutoTag } from "@/components/adcash-autotag";
 import { EmbedPlayer } from "@/components/embed-player";
@@ -151,6 +151,7 @@ export default async function MatchPage({ params }: Props) {
         <LastFiveGames match={match} />
         <GameInformation match={match} />
         <MatchPreview match={match} />
+        <FightCard match={match} />
         <RelatedMatches league={match.league.name} categorySlug={categorySlug} matches={related} />
       </div>
     </div>

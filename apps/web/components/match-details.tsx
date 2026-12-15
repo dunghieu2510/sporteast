@@ -70,7 +70,8 @@ function lastGameText(g: LastFiveGame) {
  */
 export function MatchPreview({ match }: { match: MatchDetail }) {
   const { homeTeam: home, awayTeam: away, league, startTime } = match;
-  if (!home || !away) return null;
+  const bouts = match.details?.bouts ?? [];
+  if ((!home || !away) && !bouts.length) return null;
 
   const info = match.details?.info;
   const venue = info?.venue?.name ?? match.venue ?? null;
@@ -93,6 +94,7 @@ export function MatchPreview({ match }: { match: MatchDetail }) {
     homeForm,
     awayForm,
     lastGameText,
+    bouts,
   });
 
   // Soccer and MMA/UFC share one category page per sport rather than per league
@@ -114,6 +116,32 @@ export function MatchPreview({ match }: { match: MatchDetail }) {
           {closingTail}
         </p>
       </div>
+    </section>
+  );
+}
+
+/** Full bout list for team-less events (MMA/UFC) — main event first, per boutsFrom()'s ordering. */
+export function FightCard({ match }: { match: MatchDetail }) {
+  const bouts = match.details?.bouts;
+  if (!bouts?.length) return null;
+
+  return (
+    <section className="glass rounded-2xl p-5">
+      <h2 className="mb-4 font-display text-lg font-bold">Full Fight Card</h2>
+      <ol className="flex flex-col gap-1.5">
+        {bouts.map((b, i) => (
+          <li
+            key={i}
+            className="flex items-center justify-between gap-3 rounded-lg bg-white/5 px-3 py-2 text-sm"
+          >
+            <span className="min-w-0 truncate font-medium">
+              {i === 0 && <span className="mr-2 text-xs font-bold text-neon">MAIN EVENT</span>}
+              {b.fighters[0]} vs {b.fighters[1]}
+            </span>
+            {b.weightClass && <span className="shrink-0 text-xs text-muted">{b.weightClass}</span>}
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

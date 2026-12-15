@@ -1,7 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { Cron } from "@nestjs/schedule";
 import { MatchStatus, Prisma } from "@arena/db";
-import type { MatchDetails } from "@arena/types";
+import type { FightCardBout, MatchDetails } from "@arena/types";
 import { PrismaService } from "../prisma/prisma.service";
 import { IndexNowService } from "../indexnow/indexnow.service";
 
@@ -21,6 +21,18 @@ const TZ = "America/New_York";
 const FORWARD_DAYS = 90;
 
 const etDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
+
+/** ESPN lists prelims first and the main event last — reverse so the main event leads. */
+const boutsFrom = (ev: any): FightCardBout[] =>
+  (ev.competitions ?? [])
+    .map((c: any): FightCardBout | null => {
+      const names = (c.competitors ?? []).map((x: any) => x.athlete?.displayName).filter(Boolean);
+      if (names.length !== 2) return null;
+      const abbr: string | null = c.type?.abbreviation ?? null;
+      return { weightClass: abbr ? abbr.replace(/^W /, "Women's ") : null, fighters: [names[0], names[1]] };
+    })
+    .filter((b: FightCardBout | null): b is FightCardBout => b !== null)
+    .reverse();
 const slugify = (s: string) =>
   s
     .toLowerCase()
@@ -120,19 +132,25 @@ export class EspnMmaService {
     const status = this.cardStatus(ev);
     const venue = ev.competitions?.[0]?.venue;
     const venueName = venue ? [venue.fullName, venue.address?.city].filter(Boolean).join(", ") : null;
-    // Scoreboard already carries city/state for the venue — no separate /summary fetch needed here.
-    const details: MatchDetails | undefined = venue?.fullName
-      ? {
-          fetchedAt: new Date().toISOString(),
-          info: {
-            venue: { name: venue.fullName, city: venue.address?.city ?? null, state: venue.address?.state ?? null, image: null },
-            attendance: null,
-            officials: [],
-            broadcasts: [],
-          },
-          lastFive: { home: [], away: [] },
-        }
-      : undefined;
+    // Scoreboard already carries city/state for the venue, and every bout's fighters/weight class
+    // — no separate /summary fetch needed here.
+    const bouts = boutsFrom(ev);
+    const details: MatchDetails | undefined =
+      venue?.fullName || bouts.length
+        ? {
+            fetchedAt: new Date().toISOString(),
+            info: {
+              venue: venue?.fullName
+                ? { name: venue.fullName, city: venue.address?.city ?? null, state: venue.address?.state ?? null, image: null }
+                : null,
+              attendance: null,
+              officials: [],
+              broadcasts: [],
+            },
+            lastFive: { home: [], away: [] },
+            bouts,
+          }
+        : undefined;
 
     const existing = await this.prisma.match.findUnique({ where: { externalId }, select: { slug: true } });
     const slug = existing?.slug ?? `${slugify(ev.name) || "ufc-card"}-${ev.id}`;

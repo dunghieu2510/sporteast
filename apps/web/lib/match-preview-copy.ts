@@ -1,4 +1,4 @@
-import type { LastFiveGame, MatchDetail, TeamSummary } from "@arena/types";
+import type { FightCardBout, LastFiveGame, MatchDetail, TeamSummary } from "@arena/types";
 import { SITE_KEY } from "./api";
 import { SITE_NAME } from "./seo";
 
@@ -6,8 +6,9 @@ export type Form = { wins: number; losses: number; draws: number; record: string
 
 export interface PreviewFacts {
   match: MatchDetail;
-  home: TeamSummary;
-  away: TeamSummary;
+  /** Null for team-less events (MMA/UFC) — see `bouts` instead. */
+  home: TeamSummary | null;
+  away: TeamSummary | null;
   day: string;
   time: string;
   venue: string | null;
@@ -15,6 +16,7 @@ export interface PreviewFacts {
   homeForm: Form | null;
   awayForm: Form | null;
   lastGameText: (g: LastFiveGame) => string;
+  bouts: FightCardBout[];
 }
 
 export interface PreviewCopy {
@@ -31,8 +33,29 @@ const fmtAttendance = (n: number) => n.toLocaleString("en-US");
  * swap — so the same underlying facts (teams, time, venue, broadcasts, recent form) don't read as
  * duplicate content across methstreams / crackstreamsv2 / crackstreameast.
  */
+/** A main-event sentence shared by every voice: differs only in lead-in and venue phrasing. */
+const mainEventLine = (bouts: FightCardBout[], lead: string) => {
+  if (!bouts.length) return null;
+  const main = bouts[0];
+  return `${lead} ${main.fighters[0]} vs ${main.fighters[1]}${main.weightClass ? ` (${main.weightClass})` : ""}.`;
+};
+
 function methstreamsVoice(f: PreviewFacts): PreviewCopy {
-  const { match, home, away, day, time, venue, place, homeForm, awayForm, lastGameText } = f;
+  const { match, home, away, day, time, venue, place, homeForm, awayForm, lastGameText, bouts } = f;
+  if (!home || !away) {
+    const main = mainEventLine(bouts, "Main event:");
+    const paragraphs = [
+      `${match.title} goes down on ${day} at ${time}${venue ? `, at ${venue}${place ? ` in ${place}` : ""}` : ""}. ` +
+        `Follow this page for the live stream, start time and the full fight card on ${SITE_NAME}, free with no sign-up required.`,
+      ...(main ? [`${main} See the full ${bouts.length}-fight card below.`] : []),
+    ];
+    return {
+      heading: `${match.title}: Fight Card & Live Stream`,
+      paragraphs,
+      closingLead: `Bookmark this page and check back for the live status of ${match.title}. You can also browse the full`,
+      closingTail: ` for every UFC card on the calendar.`,
+    };
+  }
   const verb = match.status === "FINISHED" ? "faced" : match.status === "LIVE" ? "are facing" : "face";
   const paragraphs: string[] = [];
 
@@ -90,7 +113,21 @@ const START_PHRASE: Record<string, string> = {
 const startPhrase = (sportSlug: string) => START_PHRASE[sportSlug] ?? "start time";
 
 function crackstreamsv2Voice(f: PreviewFacts): PreviewCopy {
-  const { match, home, away, day, time, venue, place, homeForm, awayForm, lastGameText } = f;
+  const { match, home, away, day, time, venue, place, homeForm, awayForm, lastGameText, bouts } = f;
+  if (!home || !away) {
+    const main = mainEventLine(bouts, "Headlining the card:");
+    const paragraphs = [
+      `${match.title} lands on ${day}, with the card starting at ${time}${venue ? ` from ${venue}${place ? ` in ${place}` : ""}` : ""}. ` +
+        `Catch every fight from ${match.title} right here on ${SITE_NAME}, free with no sign-up required.`,
+      ...(main ? [`${main} Full fight-by-fight lineup below.`] : []),
+    ];
+    return {
+      heading: `${match.title}: Fight Card Breakdown & Live Stream Guide`,
+      paragraphs,
+      closingLead: `Save this page for the ${match.title} live stream and fight-by-fight updates. Need more? The full`,
+      closingTail: ` has every upcoming UFC card.`,
+    };
+  }
   const verb = match.status === "FINISHED" ? "hosted" : match.status === "LIVE" ? "are hosting" : "host";
   const paragraphs: string[] = [];
 
@@ -136,7 +173,21 @@ function crackstreamsv2Voice(f: PreviewFacts): PreviewCopy {
 }
 
 function crackstreameastVoice(f: PreviewFacts): PreviewCopy {
-  const { match, home, away, day, time, venue, place, homeForm, awayForm, lastGameText } = f;
+  const { match, home, away, day, time, venue, place, homeForm, awayForm, lastGameText, bouts } = f;
+  if (!home || !away) {
+    const main = mainEventLine(bouts, "Topping the bill:");
+    const paragraphs = [
+      `${match.title} happens on ${day} at ${time}${venue ? `. The venue: ${venue}${place ? `, ${place}` : ""}` : ""}. ` +
+        `Everything you need for ${match.title} — stream links, start time, the full fight card — lives right here on ${SITE_NAME}.`,
+      ...(main ? [`${main} Every other fight on the card is listed below.`] : []),
+    ];
+    return {
+      heading: `${match.title} — Fight Card & Live Stream`,
+      paragraphs,
+      closingLead: `Keep this tab open for live ${match.title} updates, or check the complete`,
+      closingTail: ` for every other UFC card.`,
+    };
+  }
   const verb = match.status === "FINISHED" ? "took on" : match.status === "LIVE" ? "are taking on" : "travel to face";
   const paragraphs: string[] = [];
 

@@ -111,12 +111,20 @@ export interface GameInformation {
   broadcasts: string[];
 }
 
+/** One bout on a fight card (e.g. MMA/UFC) — events without home/away teams. */
+export interface FightCardBout {
+  weightClass: string | null;
+  fighters: [string, string];
+}
+
 export interface MatchDetails {
   fetchedAt: string;
   /** True once fetched after the game ended — no need to refetch. */
   final?: boolean;
   info: GameInformation;
   lastFive: { home: LastFiveGame[]; away: LastFiveGame[] };
+  /** Full fight card, main event first. Only present for team-less events (MMA/UFC). */
+  bouts?: FightCardBout[];
 }
 
 export interface EmbedLink {
