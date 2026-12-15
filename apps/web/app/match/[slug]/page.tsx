@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import Script from "next/script";
-import { effectiveStatus, formatGameClock, type MatchDetail, type MatchEvent, type MatchEventType } from "@arena/types";
+import { effectiveStatus, formatGameClock, type MatchDetail, type MatchEvent, type MatchEventType, type MatchStatus } from "@arena/types";
 import Link from "next/link";
 import { getMatch, getMatchRedirect, getMatches } from "@/lib/api";
 import { formatKickoff, formatStartsIn } from "@/lib/format";
@@ -84,9 +84,21 @@ export default async function MatchPage({ params }: Props) {
     sharedCategorySportSlugs.includes(m.league.sport.slug) ? m.league.sport.slug : m.league.slug;
   const categorySlug = categorySlugFor(match);
 
-  // Sibling games in the same category, for internal linking / discovery.
-  const { data: allMatches } = await getMatches({ status: ["SCHEDULED", "LIVE"] });
-  const related = (allMatches ?? []).filter((m) => m.slug !== match.slug && categorySlugFor(m) === categorySlug).slice(0, 8);
+  // Sibling games in the same category, for internal linking / discovery. Recent results too —
+  // once a game finishes it drops off every other listing on the site for the rest of its 45-day
+  // retention, so without this a live/upcoming match page would be its only remaining link in.
+  const [{ data: upcoming }, { data: recentResults }] = await Promise.all([
+    getMatches({ status: ["SCHEDULED", "LIVE"] }),
+    getMatches({ status: ["FINISHED"], limit: 10 }),
+  ]);
+  const sameCategory = (m: { slug: string; league: { slug: string; sport: { slug: string } } }) =>
+    m.slug !== match.slug && categorySlugFor(m) === categorySlug;
+  // Reserve a few slots for recent results — a busy league's upcoming list alone would otherwise
+  // always fill all 8 and recently finished games would never get linked from here.
+  const related = [
+    ...(upcoming ?? []).filter(sameCategory).slice(0, 5),
+    ...(recentResults ?? []).filter(sameCategory).slice(0, 3),
+  ];
   const stream = match.streams[0];
   // Theme động: màu 2 đội, hoặc màu giải khi không có đội (MMA)
   const homeColor = match.homeTeam?.primaryColor ?? match.league.color;
@@ -165,7 +177,7 @@ function RelatedMatches({
 }: {
   league: string;
   categorySlug: string;
-  matches: { id: string; slug: string; title: string; startTime: string }[];
+  matches: { id: string; slug: string; title: string; startTime: string; status: MatchStatus }[];
 }) {
   return (
     <section className="glass p-6 sm:p-8">
@@ -176,7 +188,9 @@ function RelatedMatches({
             <li key={m.id}>
               <Link href={`/match/${m.slug}`} className="flex items-center justify-between gap-3 py-2.5 hover:text-neon">
                 <span className="min-w-0 truncate font-semibold">{m.title}</span>
-                <span className="tabular shrink-0 text-xs text-muted">{formatKickoff(m.startTime)}</span>
+                <span className="tabular shrink-0 text-xs text-muted">
+                  {m.status === "FINISHED" ? "Final" : formatKickoff(m.startTime)}
+                </span>
               </Link>
             </li>
           ))}

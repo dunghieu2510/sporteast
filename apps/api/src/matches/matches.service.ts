@@ -43,6 +43,9 @@ export class MatchesService {
     const { status, league, limit, date } = params;
     // Live lists change constantly → short cache; everything else can live longer.
     const ttl = status?.includes("LIVE" as MatchStatus) ? 10 : 60;
+    // Browsing only finished games (recent results) wants the newest ones first, not the oldest
+    // still-retained match from up to 45 days ago.
+    const finishedOnly = status?.length === 1 && status[0] === MatchStatus.FINISHED;
     return this.redis.remember(`matches:${status?.join("+") ?? "all"}:${league ?? "all"}:${limit}:${date ?? "all"}`, ttl, async () => {
       const rows = await this.prisma.match.findMany({
         where: {
@@ -51,7 +54,7 @@ export class MatchesService {
         },
         include: summaryInclude,
         omit: { details: true },
-        orderBy: { startTime: "asc" },
+        orderBy: { startTime: finishedOnly ? "desc" : "asc" },
         take: date ? 500 : limit, // a day's worth of games for one league is always far under this
       });
       return date ? rows.filter((m) => etDay(m.startTime) === date).slice(0, limit) : rows;
