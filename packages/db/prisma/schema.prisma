@@ -339,6 +339,14 @@ model Match {
   @@index([status, startTime])
 }
 
+/// Nơi 1 match slug đã bị xoá (cleanup) nên trỏ tới — tránh 404 mất hẳn giá trị link/index.
+model MatchRedirect {
+  id        String   @id @default(cuid())
+  fromSlug  String   @unique
+  toPath    String
+  createdAt DateTime @default(now())
+}
+
 /// Link embed (iframe) do admin gắn cho từng trận
 model MatchEmbed {
   id        String   @id @default(cuid())

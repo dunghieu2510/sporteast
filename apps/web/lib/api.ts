@@ -96,6 +96,10 @@ export function getMatch(slug: string) {
   return request<MatchDetail>(`/matches/${encodeURIComponent(slug)}`, () => mockMatchDetail(slug));
 }
 
+export function getMatchRedirect(slug: string) {
+  return request<{ toPath: string }>(`/matches/${encodeURIComponent(slug)}/redirect`, () => null);
+}
+
 const withAbsoluteCover = (a: ArticleContent): ArticleContent => ({
   ...a,
   coverImage: a.coverImage ? `${API_URL}${a.coverImage}` : null,

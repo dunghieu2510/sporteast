@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import Script from "next/script";
 import { effectiveStatus, formatGameClock, type MatchDetail, type MatchEvent, type MatchEventType } from "@arena/types";
 import Link from "next/link";
-import { getMatch, getMatches } from "@/lib/api";
+import { getMatch, getMatchRedirect, getMatches } from "@/lib/api";
 import { formatKickoff, formatStartsIn } from "@/lib/format";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { LiveBadge } from "@/components/live-badge";
@@ -68,7 +68,11 @@ const eventIcon: Record<MatchEventType, string> = {
 export default async function MatchPage({ params }: Props) {
   const { slug } = await params;
   const { data: fetched, source } = await getMatch(slug);
-  if (!fetched) notFound();
+  if (!fetched) {
+    const { data: redirect } = await getMatchRedirect(slug);
+    if (redirect) permanentRedirect(redirect.toPath);
+    notFound();
+  }
 
   // Status follows the clock: LIVE at start time, FINISHED 4h later.
   const match: MatchDetail = { ...fetched, embeds: fetched.embeds ?? [], status: effectiveStatus(fetched) };

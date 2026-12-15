@@ -79,4 +79,11 @@ export class MatchesService {
     if (!match) throw new NotFoundException(`Game "${slug}" not found`);
     return match;
   }
+
+  /** Where an expired match's slug now points, after retention cleanup removed it. */
+  async getRedirect(slug: string) {
+    const row = await this.prisma.matchRedirect.findUnique({ where: { fromSlug: slug } });
+    if (!row) throw new NotFoundException();
+    return { toPath: row.toPath };
+  }
 }

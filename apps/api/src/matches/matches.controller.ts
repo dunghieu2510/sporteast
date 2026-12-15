@@ -30,6 +30,12 @@ export class MatchesController {
     });
   }
 
+  /** Where an old match slug now points, after retention cleanup removed it. */
+  @Get(":slug/redirect")
+  redirect(@Param("slug") slug: string) {
+    return this.matches.getRedirect(slug);
+  }
+
   @Get(":slug")
   findOne(@Param("slug") slug: string) {
     return this.matches.findBySlug(slug);

@@ -153,15 +153,23 @@ export class EspnMmaService {
     return { externalId, slug, created: !existing };
   }
 
-  /** Removes cards ESPN no longer lists (canceled) and anything whose fight night was 2+ days ago. */
+  /** Removes cards ESPN no longer lists (canceled) and anything whose fight night was 45+ days ago. */
   private async cleanup(seen: Set<string>): Promise<number> {
-    const cutoff = etDay(new Date(Date.now() - 2 * 86_400_000));
+    // 45 days, not 2 — a card page needs to survive long enough for Google to actually crawl,
+    // index and rank it before it's gone (see espn.service.ts's cleanup() for the same fix).
+    const cutoff = etDay(new Date(Date.now() - 45 * 86_400_000));
     const rows = await this.prisma.match.findMany({
       where: { externalId: { startsWith: ID_PREFIX } },
-      select: { id: true, externalId: true, startTime: true, status: true },
+      select: { id: true, slug: true, externalId: true, startTime: true, status: true },
     });
     const stale = rows.filter((m) => etDay(m.startTime) < cutoff || (m.status === MatchStatus.SCHEDULED && !seen.has(m.externalId!)));
-    if (stale.length) await this.prisma.match.deleteMany({ where: { id: { in: stale.map((m) => m.id) } } });
+    if (stale.length) {
+      await this.prisma.matchRedirect.createMany({
+        data: stale.map((m) => ({ fromSlug: m.slug, toPath: `/sport/${SPORT_SLUG}` })),
+        skipDuplicates: true,
+      });
+      await this.prisma.match.deleteMany({ where: { id: { in: stale.map((m) => m.id) } } });
+    }
     return stale.length;
   }
 }

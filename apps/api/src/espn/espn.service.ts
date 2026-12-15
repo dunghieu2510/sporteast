@@ -43,6 +43,15 @@ const LEAGUES: LeagueConfig[] = [
  * renaming one elsewhere makes the next sync recreate a duplicate league under the old slug. */
 export const ESPN_LEAGUE_SLUGS = new Set(LEAGUES.map((l) => l.slug));
 
+/** Where an expired match's league should redirect to (apps/web's /sport/[slug] route) — mirrors
+ * match/[slug]/page.tsx's categorySlugFor: soccer/mma share one category page per sport rather
+ * than per league (e.g. league "mls" has no /sport/mls page — the real page is /sport/soccer).
+ * shortcut: duplicated instead of shared from @arena/types; upgrade if a 3rd sport-shared
+ * category appears, or this and the frontend copy drift. */
+const SHARED_CATEGORY_SPORT_SLUGS = new Set(["soccer", "mma"]);
+const categorySlugFor = (league: { slug: string; sport: { slug: string } }) =>
+  SHARED_CATEGORY_SPORT_SLUGS.has(league.sport.slug) ? league.sport.slug : league.slug;
+
 /**
  * Leagues whose full roster we crawl up front (one ESPN request per league, not per team) to
  * backfill every team's logo immediately, even teams with no game yet. Kept to these 4 — all
@@ -421,18 +430,33 @@ export class EspnSyncService implements OnApplicationBootstrap {
     });
   }
 
-  /** Xóa trận ESPN của ngày trước, và trận hôm nay còn SCHEDULED nhưng ESPN không còn trả về. */
+  /** Xóa trận ESPN quá 45 ngày, và trận hôm nay còn SCHEDULED nhưng ESPN không còn trả về. */
   private async cleanup(seen: Set<string>, complete: boolean) {
-    // Keep 1 day of finished matches (yesterday) for the scoreboard strip, not just today+.
-    const cutoff = etDay(new Date(Date.now() - 86_400_000));
+    // 45 days (not just "yesterday") so a match page survives long enough for Google to
+    // actually crawl, index and rank it for "TeamA vs TeamB" queries before it's gone —
+    // the old 1-day retention 404'd pages before any crawl had a chance.
+    const cutoff = etDay(new Date(Date.now() - 45 * 86_400_000));
     const rows = await this.prisma.match.findMany({
       where: { externalId: { startsWith: ID_PREFIX } },
-      select: { id: true, externalId: true, startTime: true, status: true },
+      select: {
+        id: true,
+        slug: true,
+        externalId: true,
+        startTime: true,
+        status: true,
+        league: { select: { slug: true, sport: { select: { slug: true } } } },
+      },
     });
     const stale = rows.filter(
       (m) => etDay(m.startTime) < cutoff || (complete && m.status === MatchStatus.SCHEDULED && !seen.has(m.externalId!)),
     );
-    if (stale.length) await this.prisma.match.deleteMany({ where: { id: { in: stale.map((m) => m.id) } } });
+    if (stale.length) {
+      await this.prisma.matchRedirect.createMany({
+        data: stale.map((m) => ({ fromSlug: m.slug, toPath: `/sport/${categorySlugFor(m.league)}` })),
+        skipDuplicates: true,
+      });
+      await this.prisma.match.deleteMany({ where: { id: { in: stale.map((m) => m.id) } } });
+    }
     return stale.length;
   }
 }
