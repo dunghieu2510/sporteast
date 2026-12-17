@@ -10,13 +10,15 @@ const MAIN = { title: "Main", suffix: "", sortOrder: 0 };
 const LINK_1 = { title: "Link 1", suffix: "?source=admin&stream=1", sortOrder: 1 };
 const LINK_2 = { title: "Link 2", suffix: "?source=admin&stream=2", sortOrder: 2 };
 
-/** Which of trend48's sources to attach per league. NBA/NHL/NFL/NCAAF's "Main" now comes from
- * flyembed.sbs instead (see FlyembedService) — so every league here only gets the secondary links. */
+/** Which of trend48's sources to attach per league. NHL and NCAAF's "Main" is trend48's own again
+ * (flyembed.sbs moved to the last slot — see FlyembedService); NBA/NFL's "Main" comes from
+ * topstreamer.site instead (see TopstreamerService), so those two only need the secondary link
+ * here. MLB still gets flyembed.sbs as "Main" — no alternate source configured for it. */
 const LEAGUE_SOURCES: Record<string, { title: string; suffix: string; sortOrder: number }[]> = {
-  nhl: [LINK_1, LINK_2],
+  nhl: [MAIN, LINK_1, LINK_2],
   "nba-streams": [LINK_2],
   nfl: [LINK_2],
-  ncaaf: [LINK_2],
+  ncaaf: [MAIN, LINK_2],
 };
 
 const TAIFOOD_DOMAIN = "https://taifood-blog.asia";
@@ -72,8 +74,8 @@ interface SyncMatch {
 }
 
 /**
- * Auto-attaches trend48.st stream embeds — the full Main/Link 1/Link 2 set for NHL, just Link 2
- * for NBA/NFL/NCAAF (see LEAGUE_SOURCES) — matched by exact "Away vs Home" title against
+ * Auto-attaches trend48.st stream embeds — the full Main/Link 1/Link 2 set for NHL, Main/Link 2
+ * for NCAAF, just Link 2 for NBA/NFL (see LEAGUE_SOURCES) — matched by exact "Away vs Home" title against
  * trend48's own API (so those links are never guessed/stale), plus a 4th NBA-only embed built
  * from taifood-blog.asia's URL pattern. Also deletes any stale trend48 "Main"/"Link 1" embed
  * still attached to an NBA/NFL match from before that combo was dropped.

@@ -20,13 +20,19 @@ interface FlyembedMatch {
   iframeUrl: string;
 }
 
+/** Leagues where another source now owns "Main" again (topstreamer.site for NBA/NFL, trend48 for
+ * NHL/NCAAF) — flyembed.sbs drops to the last slot there instead of being replaced outright. */
+const DEMOTED_SLUGS = new Set(["nba-streams", "nhl", "nfl", "ncaaf"]);
+const LAST_SLOT = { title: "Link 5", sortOrder: 4 };
+
 /**
- * Auto-attaches a flyembed.sbs stream as the "Main" embed for NBA/NHL/MLB/NCAAF/NFL — replaces
- * whatever previously held that slot (topstreamer.site for NBA/NFL, trend48 for NHL, iframely.lol
- * for NCAAF; MLB had none). flyembed's own `id` is the same ESPN event id our ESPN sync stores in
- * Match.externalId ("espn:<league-slug>:<id>"), so matching is an exact id lookup, not a
- * team-name guess. Updates the existing "Main" row in place rather than creating a second one, so
- * it also self-heals any stale Main left over from those older sources.
+ * Auto-attaches a flyembed.sbs stream for NBA/NHL/MLB/NCAAF/NFL. MLB has no other source
+ * configured, so it's still "Main" there; NBA/NHL/NCAAF/NFL get it as the last-resort link
+ * ("Link 5") instead — see TopstreamerService (NBA/NFL "Main") and Trend48Service (NHL/NCAAF
+ * "Main"). flyembed's own `id` is the same ESPN event id our ESPN sync stores in Match.externalId
+ * ("espn:<league-slug>:<id>"), so matching is an exact id lookup, not a team-name guess. The
+ * existing-row lookup is scoped by URL domain rather than title, so it keeps updating the same row
+ * in place even as its title/sortOrder changes (e.g. after this Main→Link 5 demotion).
  */
 @Injectable()
 export class FlyembedService {
@@ -51,9 +57,10 @@ export class FlyembedService {
         });
         if (!match || match.status === MatchStatus.FINISHED || match.status === MatchStatus.POSTPONED) continue;
 
-        if (await this.attachEmbed(match.id, e.iframeUrl)) changed++;
+        const { title, sortOrder } = DEMOTED_SLUGS.has(slug) ? LAST_SLOT : { title: "Main", sortOrder: 0 };
+        if (await this.attachEmbed(match.id, e.iframeUrl, title, sortOrder)) changed++;
       }
-      if (changed) this.logger.log(`Updated ${changed} Main embed(s)`);
+      if (changed) this.logger.log(`Updated ${changed} embed(s)`);
     } catch (err: any) {
       this.logger.warn(`Sync failed: ${err?.message ?? err}`);
     }
@@ -71,14 +78,14 @@ export class FlyembedService {
     }
   }
 
-  /** Creates the "Main" embed, or updates it in place if one already exists. */
-  private async attachEmbed(matchId: string, url: string): Promise<boolean> {
-    const existing = await this.prisma.matchEmbed.findFirst({ where: { matchId, title: "Main" } });
-    if (existing?.url === url) return false;
+  /** Creates the embed, or updates it (and its title/sortOrder) in place if one already exists. */
+  private async attachEmbed(matchId: string, url: string, title: string, sortOrder: number): Promise<boolean> {
+    const existing = await this.prisma.matchEmbed.findFirst({ where: { matchId, url: { contains: "flyembed.sbs" } } });
+    if (existing?.url === url && existing.title === title && existing.sortOrder === sortOrder) return false;
     if (existing) {
-      await this.prisma.matchEmbed.update({ where: { id: existing.id }, data: { url } });
+      await this.prisma.matchEmbed.update({ where: { id: existing.id }, data: { title, url, sortOrder } });
     } else {
-      await this.prisma.matchEmbed.create({ data: { matchId, title: "Main", url, sortOrder: 0 } });
+      await this.prisma.matchEmbed.create({ data: { matchId, title, url, sortOrder } });
     }
     return true;
   }

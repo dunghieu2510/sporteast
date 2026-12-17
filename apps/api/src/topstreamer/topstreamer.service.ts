@@ -7,8 +7,8 @@ const FEEDS: Record<string, string> = {
   "nba-streams": "https://topstreamer.site/embed/nba",
   nfl: "https://topstreamer.site/embed/nfl",
 };
-const TITLE = "Link 1";
-const SORT_ORDER = 1;
+const TITLE = "Main";
+const SORT_ORDER = 0;
 
 interface TopstreamerEvent {
   gameurl: string;
@@ -27,10 +27,11 @@ interface SyncMatch {
 const nickname = (name: string) => name.trim().split(" ").pop()!;
 
 /**
- * Auto-attaches a topstreamer.site stream embed as "Link 1" for NBA/NFL, matched by
- * "AwayNickname @ HomeNickname" title against topstreamer's own per-league feed. Updates the
- * "Link 1" row in place rather than creating a second one, in case topstreamer rotates a
- * match's embed URL (same approach as StreamcenterService).
+ * Auto-attaches a topstreamer.site stream embed as "Main" for NBA/NFL, matched by
+ * "AwayNickname @ HomeNickname" title against topstreamer's own per-league feed. The existing-row
+ * lookup is scoped by URL domain rather than title, so it keeps updating the same row in place
+ * (self-healing a stale "Link 1" row left from before topstreamer owned "Main" again) rather than
+ * creating a second one, in case topstreamer rotates a match's embed URL.
  *
  * shortcut: nickname-pair match only, no date check — same tradeoff as Trend48Service; two
  * same-nickname teams scheduled the same day would collide, but that doesn't happen in
@@ -68,10 +69,10 @@ export class TopstreamerService {
   }
 
   private async attachEmbed(matchId: string, url: string): Promise<boolean> {
-    const existing = await this.prisma.matchEmbed.findFirst({ where: { matchId, title: TITLE } });
-    if (existing?.url === url) return false;
+    const existing = await this.prisma.matchEmbed.findFirst({ where: { matchId, url: { contains: "topstreamer.site" } } });
+    if (existing?.url === url && existing.title === TITLE && existing.sortOrder === SORT_ORDER) return false;
     if (existing) {
-      await this.prisma.matchEmbed.update({ where: { id: existing.id }, data: { url } });
+      await this.prisma.matchEmbed.update({ where: { id: existing.id }, data: { title: TITLE, url, sortOrder: SORT_ORDER } });
     } else {
       await this.prisma.matchEmbed.create({ data: { matchId, title: TITLE, url, sortOrder: SORT_ORDER } });
     }
