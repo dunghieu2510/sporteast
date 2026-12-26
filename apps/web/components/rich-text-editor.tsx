@@ -153,13 +153,19 @@ export function RichTextEditor({ value, onChange, rows = 14 }: Props) {
         <textarea
           rows={rows}
           value={htmlDraft}
-          onChange={(e) => setHtmlDraft(e.target.value)}
+          onChange={(e) => {
+            // Saved as-is while you stay on this tab — switching to Visual re-sanitizes and
+            // drops anything TipTap can't model (tables, HTML comments), so for markup that
+            // needs those, keep editing here rather than round-tripping through Visual.
+            setHtmlDraft(e.target.value);
+            onChange(e.target.value);
+          }}
           placeholder="<p>Paste or write raw HTML…</p>"
           className="w-full bg-night-800 px-4 py-3 font-mono text-sm text-white placeholder:text-muted"
         />
       )}
       {mode === "html" && (
-        <p className="mt-1 text-xs text-muted">Switch back to Visual to apply — HTML is sanitized before saving.</p>
+        <p className="mt-1 text-xs text-muted">Saved as you type. Switching to Visual re-sanitizes the HTML and will strip tables or comments.</p>
       )}
     </div>
   );
