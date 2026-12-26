@@ -163,6 +163,14 @@ model AiProviderSetting {
   updatedAt DateTime @updatedAt
 }
 
+/// Snapshot standings NBA mới nhất từ ESPN, dùng để auto-sync bảng Power Rankings
+/// vào Article content (xem NbaStandingsService) — 1 row duy nhất, không lưu lịch sử.
+model NbaStandingsSnapshot {
+  id        String   @id @default("nba")
+  data      Json
+  updatedAt DateTime @updatedAt
+}
+
 /// Trang tĩnh: Privacy, Terms, DMCA, Contact, About...
 model Page {
   id              String   @id @default(cuid())
