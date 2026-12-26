@@ -60,6 +60,10 @@ export function RichTextEditor({ value, onChange, rows = 14 }: Props) {
     setMode("html");
   };
   const toVisual = () => {
+    if (/<table|<!--/.test(htmlDraft)) {
+      const ok = window.confirm("This HTML has a <table> or a comment — Visual mode can't represent either and will strip them on switch. Continue anyway?");
+      if (!ok) return;
+    }
     const clean = sanitize(htmlDraft);
     editor?.commands.setContent(clean, { emitUpdate: false });
     onChange(clean);
