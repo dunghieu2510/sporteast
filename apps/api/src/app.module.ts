@@ -19,7 +19,6 @@ import { EspnMmaModule } from "./espn-mma/espn-mma.module";
 import { FlyembedModule } from "./flyembed/flyembed.module";
 import { StreamcenterModule } from "./streamcenter/streamcenter.module";
 import { TopstreamerModule } from "./topstreamer/topstreamer.module";
-import { BacklinksModule } from "./backlinks/backlinks.module";
 import { NbaStandingsModule } from "./nba-standings/nba-standings.module";
 
 @Module({
@@ -44,7 +43,6 @@ import { NbaStandingsModule } from "./nba-standings/nba-standings.module";
     FlyembedModule,
     StreamcenterModule,
     TopstreamerModule,
-    BacklinksModule,
     NbaStandingsModule,
   ],
 })
