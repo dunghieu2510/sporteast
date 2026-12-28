@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPage } from "@/lib/api";
-import { SITE_NAME } from "@/lib/seo";
+import { SITE_NAME, pageTitle, socialTitle } from "@/lib/seo";
 import { localizedHref } from "@/lib/i18n";
 import { getLocale } from "@/lib/i18n-server";
 import { RichText } from "@/components/rich-text";
@@ -17,11 +17,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const url = `/${slug}`;
   const locale = await getLocale();
   return {
-    title,
+    title: pageTitle(title),
     description,
     alternates: { canonical: localizedHref(locale, url) },
-    openGraph: { type: "website", siteName: SITE_NAME, url, title: `${title} · ${SITE_NAME}`, description, images: ["/opengraph-image"] },
-    twitter: { card: "summary_large_image", title: `${title} · ${SITE_NAME}`, description, images: ["/opengraph-image"] },
+    openGraph: { type: "website", siteName: SITE_NAME, url, title: socialTitle(title), description, images: ["/opengraph-image"] },
+    twitter: { card: "summary_large_image", title: socialTitle(title), description, images: ["/opengraph-image"] },
   };
 }
 

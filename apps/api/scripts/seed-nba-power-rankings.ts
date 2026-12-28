@@ -19,17 +19,18 @@ const prisma = new PrismaClient();
 const SITE = "methstreams";
 const SLUG = "nba-power-rankings";
 
-const TITLE = "NBA Power Rankings: All 30 Teams Ranked (Week of December 26, 2026)";
+// Keep dates and team names out of this text: only the AUTO block refreshes itself.
+const TITLE = "NBA Power Rankings 2026-27: All 30 Teams Ranked";
 const EXCERPT =
-  "Our weekly NBA Power Rankings for all 30 teams, built from the latest standings, point differential, and win streaks — see who's rising, who's falling, and where the play-in race stands right now.";
-const META_TITLE = "NBA Power Rankings: All 30 Teams Ranked (Dec 26, 2026)";
+  "NBA Power Rankings for all 30 teams, built from the latest standings, point differential, and last-10 records — see who's rising, who's falling, and where the play-in race stands right now.";
+const META_TITLE = TITLE;
 const META_DESCRIPTION =
-  "Weekly NBA Power Rankings for all 30 teams, based on current records, point differential, and recent form. Updated every week — see this week's risers and fallers.";
+  "NBA Power Rankings for all 30 teams, based on current records and point differential. Updated automatically through the 2026-27 season — see who's rising and falling.";
 
-const CONTENT = `<p>The San Antonio Spurs have the NBA's best record, but the Boston Celtics are the hottest team on the planet right now — an 11-game winning streak with a perfect 10-0 mark over their last 10 games. That's the kind of gap that makes <a href="/">Methstreams</a>' weekly <strong>NBA Power Rankings</strong> different from a plain standings page: we rank all 30 teams by blending their actual record with point differential and recent form, not just win-loss order. Check back every week during the season for an updated ranking, and track every game live on our <a href="/sport/nba-streams">nba streams</a> hub.</p>
+const CONTENT = `<p>The NBA standings split teams by conference. The <a href="/">Methstreams</a> <strong>NBA Power Rankings</strong> put all 30 teams in one list and show each team's streak and last-10 record beside its overall mark. The table refreshes automatically during the season, and you can track every game live on our <a href="/sport/nba-streams">nba streams</a> hub.</p>
 
 <h2>How We Rank: Methodology</h2>
-<p>These rankings start from the current NBA standings (record and games back), then adjust using each team's point differential (average margin of victory/defeat) and their record over the last 10 games. A team with a gaudy record but a weak point differential is flagged as a team to watch for regression; a team with a modest record but a hot recent streak and strong differential gets a bump. Ties in record are broken by point differential.</p>
+<p>Teams are ranked across both conferences by winning percentage, with point differential (the average margin of victory or defeat) breaking ties. Streak and last-10 record are shown next to each team so you can see who is running hotter or colder than their season record.</p>
 
 <!-- AUTO:NBA-POWER-RANKINGS:START -->
 <h2>NBA Power Rankings — Week of December 26, 2026</h2>
@@ -96,16 +97,16 @@ const CONTENT = `<p>The San Antonio Spurs have the NBA's best record, but the Bo
 
 <h2>FAQ</h2>
 <h3>How often are these NBA Power Rankings updated?</h3>
-<p>We update this page weekly during the NBA season, right after the week's games are in, so the records, streaks, and ranking order always reflect the latest results.</p>
+<p>The table refreshes automatically during the NBA season, so records, streaks, and ranking order follow the latest results.</p>
 <h3>What's the difference between power rankings and the standings?</h3>
-<p>The standings rank teams by win percentage within their own conference. Power rankings compare all 30 teams against each other and factor in point differential and recent form, so a team can rank higher or lower than its record alone would suggest — that's why, for example, Boston ranks ahead of a team with an equal record but a weaker point differential.</p>
-<h3>Why isn't the team with the best record ranked No. 1?</h3>
-<p>Record is the biggest factor, but not the only one. When two teams are close, we look at point differential and form over the last 10 games. A team that's thinner on paper but riding a long winning streak with a strong differential, like Boston's current 11-game run, can edge out a team with a slightly better record.</p>
+<p>The standings rank teams within their own conference. These power rankings compare all 30 teams in a single list, using winning percentage first and point differential to break ties.</p>
+<h3>How are ties in record broken?</h3>
+<p>Teams with the same winning percentage are ordered by point differential, the average margin by which they win or lose.</p>
 <h3>How do I watch NBA games live?</h3>
 <p>Every game on our schedule is linked from our NBA streams hub. For a full breakdown of which service carries which games this season, see our guide to the <a href="/blog/best-nba-streaming-sites-2026-27-season">best NBA streaming sites</a>, and if you're deciding whether League Pass is worth it for out-of-market games, check our <a href="/blog/nba-league-pass-cost-is-it-worth-it-2026-27">NBA League Pass cost breakdown</a>.</p>
 
-<h2>Why We Update This Every Week</h2>
-<p>A single-day snapshot of the standings misses the part that actually matters for deciding what to watch: who's trending up, who's cooling off, and which seeds are genuinely in play. That's why this page gets refreshed weekly instead of left as a one-time post — the rank order, the records, and the risers-and-fallers section above all change as the season moves, and an outdated power ranking is worse than no ranking at all. Bookmark this page rather than a specific week's version of it, since the URL stays the same and only the numbers underneath it change.</p>`;
+<h2>Why This Page Keeps Changing</h2>
+<p>A one-day snapshot of the standings goes stale quickly. This page refreshes automatically during the season, so the rank order, the records, and the risers-and-fallers section move with the results. Bookmark this URL rather than a saved copy: the address stays the same and only the numbers change.</p>`;
 
 const SCHEMA = {
   "@context": "https://schema.org",
@@ -128,7 +129,7 @@ const SCHEMA = {
           name: "How often are these NBA Power Rankings updated?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "We update this page weekly during the NBA season, right after the week's games are in, so the records, streaks, and ranking order always reflect the latest results.",
+            text: "The table refreshes automatically during the NBA season, so records, streaks, and ranking order follow the latest results.",
           },
         },
         {
@@ -136,15 +137,15 @@ const SCHEMA = {
           name: "What's the difference between power rankings and the standings?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "The standings rank teams by win percentage within their own conference. Power rankings compare all 30 teams against each other and factor in point differential and recent form, so a team can rank higher or lower than its record alone would suggest.",
+            text: "The standings rank teams within their own conference. These power rankings compare all 30 teams in a single list, using winning percentage first and point differential to break ties.",
           },
         },
         {
           "@type": "Question",
-          name: "Why isn't the team with the best record ranked No. 1?",
+          name: "How are ties in record broken?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Record is the biggest factor, but not the only one. When two teams are close, we look at point differential and form over the last 10 games, which can let a hot streaking team edge out a team with a slightly better record.",
+            text: "Teams with the same winning percentage are ordered by point differential, the average margin by which they win or lose.",
           },
         },
         {

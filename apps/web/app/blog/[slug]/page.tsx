@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import { getArticle } from "@/lib/api";
-import { SITE_NAME, SITE_URL, articleJsonLd, articleUrl, jsonLdString } from "@/lib/seo";
+import { SITE_NAME, SITE_URL, articleJsonLd, articleUrl, jsonLdString, pageTitle, socialTitle } from "@/lib/seo";
 import { languageAlternates, localizedHref } from "@/lib/i18n";
 import { getDictionary, getLocale } from "@/lib/i18n-server";
 import { Breadcrumbs } from "@/components/breadcrumbs";
@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = article.metaDescription ?? article.excerpt ?? undefined;
   const locale = await getLocale();
   return {
-    title,
+    title: pageTitle(title),
     description,
     alternates: {
       canonical: `${SITE_URL}${localizedHref(locale, `/blog/${slug}`)}`,
@@ -30,11 +30,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       type: "article",
       siteName: SITE_NAME,
       url: articleUrl(slug),
-      title: `${title} · ${SITE_NAME}`,
+      title: socialTitle(title),
       description,
       ...(article.coverImage && { images: [{ url: article.coverImage }] }),
     },
-    twitter: { card: "summary_large_image", title: `${title} · ${SITE_NAME}`, description },
+    twitter: { card: "summary_large_image", title: socialTitle(title), description },
   };
 }
 
@@ -43,19 +43,25 @@ export default async function ArticlePage({ params }: Props) {
   const [{ data: article }, { locale }] = await Promise.all([getArticle(slug), getDictionary()]);
   if (!article) notFound();
 
-  // Admin-supplied JSON-LD overrides the auto-generated BlogPosting schema, if set and valid.
-  let schema: unknown = articleJsonLd(article);
+  // Admin JSON-LD is usually just FAQPage, so keep the auto BlogPosting unless it brings its own article node.
+  let custom: unknown = null;
   if (article.schemaJson) {
     try {
-      schema = JSON.parse(article.schemaJson);
+      custom = JSON.parse(article.schemaJson);
     } catch {
-      // Fall back to the auto-generated schema — already validated on save, but DB data can drift.
+      // Already validated on save, but DB data can drift.
     }
   }
+  const hasArticleNode = /"@type":"(BlogPosting|Article|NewsArticle)"/.test(JSON.stringify(custom));
+  const schemas = [hasArticleNode ? null : articleJsonLd(article), custom].filter(Boolean);
+  const published = article.publishedAt?.slice(0, 10);
+  const updated = article.updatedAt.slice(0, 10);
 
   return (
     <div className="flex flex-col gap-6">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(schema) }} />
+      {schemas.map((schema, i) => (
+        <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(schema) }} />
+      ))}
 
       <Breadcrumbs
         items={[
@@ -67,8 +73,11 @@ export default async function ArticlePage({ params }: Props) {
 
       <header>
         <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{article.title}</h1>
-        {article.publishedAt && (
-          <p className="mt-1 text-sm text-muted">{formatEtDate(article.publishedAt.slice(0, 10))}</p>
+        {published && (
+          <p className="mt-1 text-sm text-muted">
+            {formatEtDate(published)}
+            {updated > published && ` · Updated ${formatEtDate(updated)}`}
+          </p>
         )}
       </header>
 

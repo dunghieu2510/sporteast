@@ -100,6 +100,11 @@ export const jsonLdString = (data: unknown) => JSON.stringify(data).replace(/</g
 
 export const articleUrl = (slug: string) => `${SITE_URL}/blog/${slug}`;
 
+// CMS titles often already name the brand, so don't append it a second time.
+const hasBrand = (title: string) => title.toLowerCase().includes(SITE_NAME.toLowerCase());
+export const pageTitle = (title: string) => (hasBrand(title) ? { absolute: title } : title);
+export const socialTitle = (title: string) => (hasBrand(title) ? title : `${title} · ${SITE_NAME}`);
+
 export function articleJsonLd(a: { title: string; excerpt: string | null; coverImage: string | null; slug: string; publishedAt: string | null; updatedAt: string }) {
   return {
     "@context": "https://schema.org",

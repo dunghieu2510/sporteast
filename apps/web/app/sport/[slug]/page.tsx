@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getCategory, getCategoryRedirect, getLeagues, getMatches } from "@/lib/api";
-import { SITE_NAME, SITE_URL } from "@/lib/seo";
+import { SITE_NAME, SITE_URL, pageTitle, socialTitle } from "@/lib/seo";
 import { GameList } from "@/components/game-list";
 import { MockNotice } from "@/components/mock-notice";
 import { RichText } from "@/components/rich-text";
@@ -23,11 +23,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const url = `/sport/${slug}`;
   const locale = await getLocale();
   return {
-    title,
+    title: pageTitle(title),
     description,
     alternates: { canonical: localizedHref(locale, url), languages: languageAlternates(SITE_URL, `/sport/${slug}`) },
-    openGraph: { type: "website", siteName: SITE_NAME, url, title: `${title} · ${SITE_NAME}`, description },
-    twitter: { card: "summary_large_image", title: `${title} · ${SITE_NAME}`, description },
+    openGraph: { type: "website", siteName: SITE_NAME, url, title: socialTitle(title), description },
+    twitter: { card: "summary_large_image", title: socialTitle(title), description },
   };
 }
 

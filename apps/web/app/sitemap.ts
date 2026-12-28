@@ -56,8 +56,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
   const matchEntry = (m: { slug: string }, changeFrequency: "hourly" | "weekly", priority: number) => ({
-    url: `${SITE_URL}/match/${m.slug}`,
-    lastModified: now, // startTime is often in the future — not a meaningful "last modified"
+    url: `${SITE_URL}/match/${m.slug}`, // no lastModified: we have no real change date, and a fake one gets ignored
     changeFrequency,
     priority,
     alternates: { languages: languageAlternates(SITE_URL, `/match/${m.slug}`) },
