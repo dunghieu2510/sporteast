@@ -30,6 +30,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Keep title/description/canonical in <head>. Next streams them into <body> by default, where Google
+  // ignores canonical, and the CDN serves one cached copy to every user agent.
+  htmlLimitedBots: /.*/,
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "a.espncdn.com" },
