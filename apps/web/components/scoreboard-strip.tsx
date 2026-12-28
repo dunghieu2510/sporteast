@@ -28,27 +28,36 @@ export async function ScoreboardStrip({
 
   const isToday = date === etDate(0);
 
-  return (
-    <div className="flex items-center gap-3">
-      {leagues && <LeagueSelect leagues={leagues} selected={categorySlug} />}
+  // 44px touch targets; shrunk back only for a mouse on wider screens.
+  const dayButton =
+    "pixel-tag inline-flex size-11 items-center justify-center text-lg sm:pointer-fine:h-5 sm:pointer-fine:w-6 sm:pointer-fine:text-xs";
 
-      <div className="flex shrink-0 flex-col items-center gap-1">
-        {isToday ? (
-          <span className="pixel-tag px-2 py-0.5 text-xs text-white/30">‹</span>
-        ) : (
-          <Link href={`?date=${shiftEtDate(date, -1)}`} className="pixel-tag px-2 py-0.5 text-xs text-white">
-            ‹
+  return (
+    // Phones get the date bar on its own row so the score cards keep the full width.
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex items-center justify-between gap-3">
+        {leagues && <LeagueSelect leagues={leagues} selected={categorySlug} />}
+
+        <div className="ml-auto flex shrink-0 items-center gap-2 sm:flex-col sm:gap-1">
+          {isToday ? (
+            <span aria-hidden className={`${dayButton} text-white/30`}>
+              ‹
+            </span>
+          ) : (
+            <Link href={`?date=${shiftEtDate(date, -1)}`} aria-label="Previous day" className={`${dayButton} text-white`}>
+              ‹
+            </Link>
+          )}
+          <span className="w-14 shrink-0 text-center text-xs font-semibold text-white">
+            {isToday ? t.today : formatEtDate(date)}
+          </span>
+          <Link href={`?date=${shiftEtDate(date, 1)}`} aria-label="Next day" className={`${dayButton} text-white`}>
+            ›
           </Link>
-        )}
-        <span className="w-14 shrink-0 text-center text-xs font-semibold text-white">
-          {isToday ? t.today : formatEtDate(date)}
-        </span>
-        <Link href={`?date=${shiftEtDate(date, 1)}`} className="pixel-tag px-2 py-0.5 text-xs text-white">
-          ›
-        </Link>
+        </div>
       </div>
 
-      <div className="flex flex-1 gap-3 overflow-x-auto pb-1">
+      <div className="flex min-w-0 flex-1 gap-3 overflow-x-auto pb-1">
         {matches.length ? (
           matches.map((m) => <ScoreCard key={m.id} match={m} locale={locale} t={t} />)
         ) : (

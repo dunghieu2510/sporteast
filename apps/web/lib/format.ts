@@ -5,6 +5,15 @@ const weekdayFmt = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone
 const isoDayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }); // "YYYY-MM-DD"
 const shortDayFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: TZ });
 
+const fullDayFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: TZ });
+const monthYearFmt = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: TZ });
+
+/** "Dec 7, 2026" from an ISO timestamp. */
+export const formatFullDate = (iso: string) => fullDayFmt.format(new Date(iso));
+
+/** "December 2026" from an ISO timestamp. */
+export const formatMonthYear = (iso: string) => monthYearFmt.format(new Date(iso));
+
 /** "YYYY-MM-DD" for the given date in US Eastern, offset by `days` (0 = today, same TZ ESPN uses). */
 export function etDate(days = 0): string {
   const d = new Date(Date.now() + days * 86_400_000);

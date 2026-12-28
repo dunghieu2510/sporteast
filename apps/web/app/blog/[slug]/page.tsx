@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import { getArticle } from "@/lib/api";
-import { SITE_NAME, SITE_URL, articleJsonLd, articleUrl, jsonLdString, pageTitle, socialTitle } from "@/lib/seo";
+import { SITE_NAME, SITE_URL, articleJsonLd, articleUrl, jsonLdString, pageTitle, socialTitle, withByline } from "@/lib/seo";
 import { languageAlternates, localizedHref } from "@/lib/i18n";
 import { getDictionary, getLocale } from "@/lib/i18n-server";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { RichText } from "@/components/rich-text";
-import { formatEtDate } from "@/lib/format";
+import { formatFullDate, formatMonthYear } from "@/lib/format";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -53,9 +54,9 @@ export default async function ArticlePage({ params }: Props) {
     }
   }
   const hasArticleNode = /"@type":"(BlogPosting|Article|NewsArticle)"/.test(JSON.stringify(custom));
-  const schemas = [hasArticleNode ? null : articleJsonLd(article), custom].filter(Boolean);
-  const published = article.publishedAt?.slice(0, 10);
-  const updated = article.updatedAt.slice(0, 10);
+  const auto = articleJsonLd(article);
+  const { author, datePublished, dateModified } = auto;
+  const schemas = [hasArticleNode ? null : auto, withByline(custom, { author, datePublished, dateModified })].filter(Boolean);
 
   return (
     <div className="flex flex-col gap-6">
@@ -73,12 +74,20 @@ export default async function ArticlePage({ params }: Props) {
 
       <header>
         <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{article.title}</h1>
-        {published && (
-          <p className="mt-1 text-sm text-muted">
-            {formatEtDate(published)}
-            {updated > published && ` · Updated ${formatEtDate(updated)}`}
-          </p>
-        )}
+        <p className="mt-1 text-sm text-muted">
+          By{" "}
+          <Link rel="author" href={localizedHref(locale, "/about")} className="underline hover:text-white">
+            {SITE_NAME}
+          </Link>
+          {article.publishedAt && (
+            <>
+              {" · Published "}
+              <time dateTime={article.publishedAt}>{formatFullDate(article.publishedAt)}</time>
+            </>
+          )}
+          {" · Updated "}
+          <time dateTime={article.updatedAt}>{formatMonthYear(article.updatedAt)}</time>
+        </p>
       </header>
 
       {article.coverImage && (

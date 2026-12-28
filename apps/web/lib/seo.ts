@@ -115,8 +115,17 @@ export function articleJsonLd(a: { title: string; excerpt: string | null; coverI
     url: articleUrl(a.slug),
     datePublished: a.publishedAt ?? a.updatedAt,
     dateModified: a.updatedAt,
-    author: { "@type": "Organization", name: SITE_NAME },
+    author: { "@type": "Person", name: SITE_NAME, url: `${SITE_URL}/about` },
     publisher: { "@type": "Organization", name: SITE_NAME, logo: organizationLogo() },
     mainEntityOfPage: { "@type": "WebPage", "@id": articleUrl(a.slug) },
   };
+}
+
+/** Admin-written article nodes get the same author and dates the page shows. */
+export function withByline(node: unknown, byline: Pick<ReturnType<typeof articleJsonLd>, "author" | "datePublished" | "dateModified">): unknown {
+  if (Array.isArray(node)) return node.map((n) => withByline(n, byline));
+  if (!node || typeof node !== "object") return node;
+  const o = node as Record<string, unknown>;
+  if (o["@graph"]) return { ...o, "@graph": withByline(o["@graph"], byline) };
+  return /^(BlogPosting|Article|NewsArticle)$/.test(String(o["@type"])) ? { ...o, ...byline } : o;
 }

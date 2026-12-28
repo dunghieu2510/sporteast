@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { isValidSite } from "@arena/types";
 import { PrismaService } from "../prisma/prisma.service";
+import { IndexNowService } from "../indexnow/indexnow.service";
 import { ArticleGeneratorService } from "./article-generator.service";
 
 /** Article.title is a plain VARCHAR(191) column — Prisma throws an unhandled P2000 (500) on
@@ -37,6 +38,7 @@ export class ArticlesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly generator: ArticleGeneratorService,
+    private readonly indexNow: IndexNowService,
   ) {}
 
   listPublished(site?: string) {
@@ -148,7 +150,9 @@ export class ArticlesService {
       }
       data.schemaJson = trimmed || null;
     }
-    return this.prisma.article.update({ where: { id }, data });
+    const row = await this.prisma.article.update({ where: { id }, data });
+    if (row.status === "PUBLISHED") this.indexNow.submit([`/blog/${row.slug}`], row.site);
+    return row;
   }
 
   /** Publishes one draft into a row per selected site (the draft's own site included if listed). */
@@ -187,12 +191,15 @@ export class ArticlesService {
         }),
       );
     }
+    for (const row of results) this.indexNow.submit([`/blog/${row.slug}`, "/blog"], row.site);
     return results;
   }
 
   async remove(id: string) {
-    await this.getById(id);
+    const row = await this.getById(id);
     await this.prisma.article.delete({ where: { id } });
+    // Recrawl the now-gone URL so engines drop it. Drafts were never public.
+    if (row.status === "PUBLISHED") this.indexNow.submit([`/blog/${row.slug}`, "/blog"], row.site);
     return { deleted: id };
   }
 }

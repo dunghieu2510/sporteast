@@ -173,20 +173,21 @@ function GameRow({ match, now, locale }: { match: MatchSummary; now: number; loc
   return (
     <Link
       href={localizedHref(locale, `/match/${match.slug}`)}
-      className="pixel-row group flex items-center gap-3 px-3 py-3.5 sm:px-4"
+      className="pixel-row group flex items-center gap-2 px-3 py-3.5 sm:gap-3 sm:px-4"
     >
-      <span className="w-10 shrink-0 font-display text-sm font-bold sm:w-14">{match.league.shortName}</span>
+      <span className="w-13 shrink-0 font-display text-[11px] font-bold sm:w-16 sm:text-sm">{match.league.shortName}</span>
       <span aria-hidden className="h-5 w-1.5 shrink-0" style={{ background: match.league.color }} />
       {match.homeTeam && match.awayTeam ? (
-        <span className="grid min-w-0 flex-1 grid-cols-[1fr_auto_1fr] items-center gap-1.5 text-[15px] text-white/90 group-hover:text-white">
+        // Phones stack the two teams so full names fit; names wrap instead of being cut off.
+        <span className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-white/90 group-hover:text-white sm:text-[15px] sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center sm:gap-1.5">
           <span className="flex min-w-0 items-center gap-1.5">
             <TeamCrest team={match.homeTeam} size="sm" />
-            <span className="min-w-0 truncate">{match.homeTeam.name}</span>
+            <span className="min-w-0 break-words">{match.homeTeam.name}</span>
           </span>
-          <span className="shrink-0 text-xs text-muted">vs</span>
+          <span className="sr-only text-xs text-muted sm:not-sr-only">vs</span>
           <span className="flex min-w-0 items-center gap-1.5">
             <TeamCrest team={match.awayTeam} size="sm" />
-            <span className="min-w-0 truncate">{match.awayTeam.name}</span>
+            <span className="min-w-0 break-words">{match.awayTeam.name}</span>
           </span>
         </span>
       ) : (

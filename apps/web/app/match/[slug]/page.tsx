@@ -187,7 +187,7 @@ function RelatedMatches({
           {matches.map((m) => (
             <li key={m.id}>
               <Link href={`/match/${m.slug}`} className="flex items-center justify-between gap-3 py-2.5 hover:text-neon">
-                <span className="min-w-0 truncate font-semibold">{m.title}</span>
+                <span className="min-w-0 break-words font-semibold">{m.title}</span>
                 <span className="tabular shrink-0 text-xs text-muted">
                   {m.status === "FINISHED" ? "Final" : formatKickoff(m.startTime)}
                 </span>

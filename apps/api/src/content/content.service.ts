@@ -155,7 +155,9 @@ export class ContentService implements OnApplicationBootstrap {
     if (await this.prisma.category.findUnique({ where: { site_slug: { site: s, slug } } })) {
       throw new ConflictException(`Category "${slug}" already exists`);
     }
-    return this.prisma.category.create({ data: { site: s, slug, ...(categoryData(body, false) as { name: string }) } });
+    const row = await this.prisma.category.create({ data: { site: s, slug, ...(categoryData(body, false) as { name: string }) } });
+    if (row.active) this.indexNow.submit([`/sport/${slug}`, "/"], s);
+    return row;
   }
 
   async updateCategory(slug: string, body: Body, site?: string) {
@@ -175,7 +177,7 @@ export class ContentService implements OnApplicationBootstrap {
       where: { site_slug: { site: s, slug } },
       data: { ...categoryData(body, true), ...(newSlug !== slug && { slug: newSlug }) },
     });
-    this.indexNow.submit([`/sport/${newSlug}`, `/sport/${slug}`, "/"]);
+    this.indexNow.submit([`/sport/${newSlug}`, `/sport/${slug}`, "/"], s);
     return row;
   }
 
@@ -227,7 +229,7 @@ export class ContentService implements OnApplicationBootstrap {
     const s = siteOf(site);
     await this.getCategory(slug, true, s);
     await this.prisma.category.delete({ where: { site_slug: { site: s, slug } } });
-    this.indexNow.submit([`/sport/${slug}`, "/"]);
+    this.indexNow.submit([`/sport/${slug}`, "/"], s);
     return { deleted: slug };
   }
 
@@ -257,7 +259,7 @@ export class ContentService implements OnApplicationBootstrap {
       throw new ConflictException(`Page "${slug}" already exists`);
     }
     const row = await this.prisma.page.create({ data: { site: s, slug, ...(pageData(body, false) as { title: string; content: string }) } });
-    this.indexNow.submit([`/${slug}`, "/"]);
+    this.indexNow.submit([`/${slug}`, "/"], s);
     return row;
   }
 
@@ -265,7 +267,7 @@ export class ContentService implements OnApplicationBootstrap {
     const s = siteOf(site);
     await this.getPage(slug, true, s);
     const row = await this.prisma.page.update({ where: { site_slug: { site: s, slug } }, data: pageData(body, true) });
-    this.indexNow.submit([`/${slug}`, "/"]);
+    this.indexNow.submit([`/${slug}`, "/"], s);
     return row;
   }
 
@@ -273,7 +275,7 @@ export class ContentService implements OnApplicationBootstrap {
     const s = siteOf(site);
     await this.getPage(slug, true, s);
     await this.prisma.page.delete({ where: { site_slug: { site: s, slug } } });
-    this.indexNow.submit([`/${slug}`, "/"]);
+    this.indexNow.submit([`/${slug}`, "/"], s);
     return { deleted: slug };
   }
 

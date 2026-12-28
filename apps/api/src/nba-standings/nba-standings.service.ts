@@ -2,6 +2,7 @@ import { Injectable, Logger, OnApplicationBootstrap } from "@nestjs/common";
 import { Cron } from "@nestjs/schedule";
 import { Prisma } from "@arena/db";
 import { PrismaService } from "../prisma/prisma.service";
+import { IndexNowService } from "../indexnow/indexnow.service";
 
 const STANDINGS_API = "https://site.api.espn.com/apis/v2/sports/basketball/nba/standings";
 const ARTICLE_SITE = "methstreams";
@@ -30,7 +31,10 @@ export class NbaStandingsService implements OnApplicationBootstrap {
   private readonly logger = new Logger(NbaStandingsService.name);
   private running = false;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly indexNow: IndexNowService,
+  ) {}
 
   onApplicationBootstrap() {
     void this.sync();
@@ -65,7 +69,7 @@ export class NbaStandingsService implements OnApplicationBootstrap {
 
       const html = this.renderAutoBlock(teams);
       const applied = await this.applyToArticle(html);
-      this.logger.log(applied ? `NBA standings synced, Article content updated (${teams.length} teams)` : `NBA standings synced (${teams.length} teams), Article not updated — see warning above`);
+      this.logger.log(applied ? `NBA standings synced, Article content current (${teams.length} teams)` : `NBA standings synced (${teams.length} teams), Article not updated — see warning above`);
     } catch (err: any) {
       this.logger.warn(`NBA standings sync failed: ${err?.message ?? err}`);
     } finally {
@@ -227,10 +231,13 @@ ${MARKER_END}`;
     }
 
     const content = article.content.slice(0, start) + autoHtml + article.content.slice(end + MARKER_END.length);
+    // Unchanged: don't bump updatedAt, which the page shows as "Updated" and dateModified.
+    if (content === article.content) return true;
     const today = new Date().toISOString().slice(0, 10);
     const schemaJson = this.patchSchemaDate(article.schemaJson, today);
 
     await this.prisma.article.update({ where: { id: article.id }, data: { content, ...(schemaJson !== undefined && { schemaJson }) } });
+    if (article.status === "PUBLISHED") this.indexNow.submit([`/blog/${ARTICLE_SLUG}`], ARTICLE_SITE);
     return true;
   }
 

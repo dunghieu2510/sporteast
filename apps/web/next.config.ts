@@ -2,10 +2,25 @@ import type { NextConfig } from "next";
 
 const apiUrl = new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000");
 
-// CSP is deliberately not set here: match pages embed third-party live-stream iframes whose
-// hosts vary per channel, so a blanket script-src/frame-src allowlist would need to be scoped
-// per-provider rather than guessed — see methstreamsv2.com-audit/findings/technical.md item 1.
+// Report-only: the browser reports what this would block and blocks nothing. Violations land in the
+// web server log (app/csp-report). Stream iframes come from too many hosts to list, hence https:.
+const cspReportOnly = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://acscdn.com https://static.cloudflareinsights.com",
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: https: ${apiUrl.origin}`,
+  "font-src 'self' data:",
+  `connect-src 'self' ${apiUrl.origin} ${apiUrl.origin.replace(/^http/, "ws")} https://cloudflareinsights.com`,
+  "frame-src https:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'self'",
+  "report-uri /csp-report",
+].join("; ");
+
 const securityHeaders = [
+  { key: "Content-Security-Policy-Report-Only", value: cspReportOnly },
   { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains; preload" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },

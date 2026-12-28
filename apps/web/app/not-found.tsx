@@ -26,7 +26,7 @@ export default async function NotFound() {
             {matches.map((m) => (
               <li key={m.id}>
                 <Link href={`/match/${m.slug}`} className="pixel-row flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
-                  <span className="min-w-0 truncate text-white/90">{m.title}</span>
+                  <span className="min-w-0 break-words text-white/90">{m.title}</span>
                   <span className="shrink-0 text-xs text-muted">
                     {m.status === "LIVE" ? "LIVE" : formatKickoff(m.startTime)}
                   </span>
