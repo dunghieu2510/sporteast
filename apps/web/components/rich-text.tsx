@@ -2,7 +2,7 @@ import sanitizeHtml from "sanitize-html";
 
 const safeHref = (href: string) => /^(https?:\/\/|mailto:|\/)/i.test(href);
 
-const ALLOWED_TAGS = ["p", "h2", "h3", "strong", "em", "u", "s", "a", "ul", "ol", "li", "blockquote", "img", "br"];
+const ALLOWED_TAGS = ["p", "h2", "h3", "strong", "em", "u", "s", "a", "ul", "ol", "li", "blockquote", "img", "br", "table", "thead", "tbody", "tr", "th", "td"];
 
 // Pure-JS (no jsdom) so it's safe to run anywhere Next.js executes this module, including its
 // build-time "collect page data" step — a jsdom-backed sanitizer crashed there (environment
@@ -88,7 +88,7 @@ export function RichText({ text }: { text: string }) {
   const clean = sanitizeHtml(html, SANITIZE_OPTIONS);
   return (
     <div
-      className="space-y-4 leading-relaxed text-white/90 [&_a]:text-neon [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-white/20 [&_blockquote]:pl-4 [&_blockquote]:text-white/70 [&_h2]:pt-2 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-white [&_h3]:pt-2 [&_h3]:font-display [&_h3]:text-base [&_h3]:font-bold [&_h3]:text-white [&_img]:max-w-full [&_li]:ml-0 [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-6 [&_ul]:list-square [&_ul]:space-y-1 [&_ul]:pl-6"
+      className="space-y-4 leading-relaxed text-white/90 [&_a]:text-neon [&_a]:underline [&_blockquote]:border-l-4 [&_blockquote]:border-white/20 [&_blockquote]:pl-4 [&_blockquote]:text-white/70 [&_h2]:pt-2 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-white [&_h3]:pt-2 [&_h3]:font-display [&_h3]:text-base [&_h3]:font-bold [&_h3]:text-white [&_img]:max-w-full [&_li]:ml-0 [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-6 [&_ul]:list-square [&_ul]:space-y-1 [&_ul]:pl-6 [&_table]:block [&_table]:overflow-x-auto [&_table]:text-sm [&_th]:border [&_th]:border-white/20 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_td]:border [&_td]:border-white/20 [&_td]:px-3 [&_td]:py-2"
       dangerouslySetInnerHTML={{ __html: clean }}
     />
   );
